@@ -126,8 +126,11 @@ class ArmyTab extends StatelessWidget {
                     ReportKind.defense => Icons.shield,
                     ReportKind.settle => Icons.home_work,
                     ReportKind.expedition => Icons.explore,
+                    ReportKind.convoy => Icons.sailing,
                   },
-                  color: (report.kind == ReportKind.defense ? !report.attackerWon : report.attackerWon)
+                  color: (report.kind == ReportKind.defense || report.kind == ReportKind.convoy
+                          ? !report.attackerWon
+                          : report.attackerWon)
                       ? Colors.green.shade700
                       : theme.colorScheme.error,
                 ),

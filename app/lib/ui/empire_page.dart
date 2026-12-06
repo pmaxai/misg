@@ -34,6 +34,22 @@ class EmpirePage extends StatelessWidget {
           icon: Icons.groups,
         ));
       }
+      for (final o in town.shipQueue) {
+        timers.add((
+          time: o.endAt,
+          text: l10n.timerRecruit('${o.count - o.delivered}', names.ship(o.unitId), town.name),
+          icon: Icons.sailing,
+        ));
+      }
+    }
+    for (final route in game.state.tradeRoutes) {
+      final to = game.state.towns[route.toId];
+      timers.add((
+        time: route.nextAt,
+        text: l10n.routeSummary(names.goods({for (final e in route.goods.entries) e.key: e.value.toDouble()}),
+            to?.name ?? '', formatDuration(route.intervalMs)),
+        icon: Icons.sync_alt,
+      ));
     }
     for (final site in game.state.sites.values) {
       final ends = site.upgradeEndsAt;
@@ -42,7 +58,7 @@ class EmpirePage extends StatelessWidget {
       }
     }
     for (final m in game.state.movements) {
-      if (m.isPlayers || m.isIncomingAttack) {
+      if (m.isPlayers || game.isSpotted(m)) {
         timers.add((
           time: m.arriveAt,
           text: names.movementTitle(m),
@@ -59,7 +75,7 @@ class EmpirePage extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Text(l10n.townsOf('${game.state.towns.length}', '${game.maxTowns}')),
+            child: Text(l10n.townsOf('${game.townCount}', '${game.maxTowns}')),
           ),
           for (final town in game.state.towns.values)
             Card(
@@ -81,13 +97,18 @@ class EmpirePage extends StatelessWidget {
                         ],
                       ),
                       CostChips(cost: {
-                        for (final r in ['wood', 'stone', 'iron']) r: (town.resources[r] ?? 0).floor(),
+                        for (final r in game.content.townResources)
+                          if (const {'wood', 'stone', 'iron'}.contains(r) || (town.resources[r] ?? 0) >= 1)
+                            r: (town.resources[r] ?? 0).floor(),
                       }),
                       const SizedBox(height: 4),
                       Text(
                         [
-                          l10n.citizensOf('${town.citizens.floor()}', '${game.citizenCap(town).floor()}'),
-                          l10n.happiness(game.happiness(town).total.round().toString()),
+                          if (town.outpost) l10n.outpost,
+                          if (!town.outpost) ...[
+                            l10n.citizensOf('${town.citizens.floor()}', '${game.citizenCap(town).floor()}'),
+                            l10n.happiness(game.happiness(town).total.round().toString()),
+                          ],
                           if (game.corruption(town) > 0)
                             l10n.corruptionValue((game.corruption(town) * 100).round().toString()),
                         ].join(' · '),

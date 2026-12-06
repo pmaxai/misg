@@ -48,6 +48,10 @@ String errorText(AppLocalizations l, CommandError error) => switch (error) {
       CommandError.notEnoughShips => l.errNotEnoughShips,
       CommandError.unknownShip => l.errUnknownShip,
       CommandError.sameTown => l.errSameTown,
+      CommandError.storageFull => l.errStorageFull,
+      CommandError.routeLimit => l.errRouteLimit,
+      CommandError.unknownRoute => l.errUnknownRoute,
+      CommandError.tooMuch => l.errTooMuch,
     };
 
 /// Shows a refused command as a short message. Returns whether it worked.

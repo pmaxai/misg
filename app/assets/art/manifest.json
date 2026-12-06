@@ -109,5 +109,17 @@
   },
   "map.fog": {
     "color": "#20242E"
+  },
+  "building.market": {
+    "color": "#F57C00"
+  },
+  "building.watchtower": {
+    "color": "#6D4C41"
+  },
+  "marker.pirate": {
+    "color": "#212121"
+  },
+  "marker.outpost": {
+    "color": "#26A69A"
   }
 }

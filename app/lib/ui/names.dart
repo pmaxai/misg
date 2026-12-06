@@ -60,7 +60,7 @@ class Names {
     }
     final camp = game.state.camps[id];
     if (camp != null) {
-      return l10n.campLevel('${camp.level}');
+      return camp.pirate ? l10n.pirateBase('${camp.level}') : l10n.campLevel('${camp.level}');
     }
     final site = game.map.findTownSite(id);
     if (site != null) {
@@ -85,7 +85,10 @@ class Names {
       ].join(', ');
 
   String reportTitle(Report report) {
-    final target = report.campLevel > 0 ? l10n.campLevel('${report.campLevel}') : place(report.defenderId);
+    final pirate = game.state.camps[report.defenderId]?.pirate ?? false;
+    final target = report.campLevel > 0
+        ? (pirate ? l10n.pirateBase('${report.campLevel}') : l10n.campLevel('${report.campLevel}'))
+        : place(report.defenderId);
     return switch (report.kind) {
       ReportKind.raid => report.attackerWon ? l10n.reportRaidWon(target) : l10n.reportRaidLost(target),
       ReportKind.scout => report.attackerWon ? l10n.reportScoutWon(target) : l10n.reportScoutLost(target),
@@ -94,6 +97,9 @@ class Names {
           : l10n.reportDefenseWon(place(report.defenderId)),
       ReportKind.settle => report.attackerWon ? l10n.reportSettleWon(place(report.defenderId)) : l10n.reportSettleLost,
       ReportKind.expedition => l10n.reportExpedition(formatAmount(report.revealed, lang)),
+      ReportKind.convoy => report.attackerWon
+          ? l10n.reportConvoyLost(place(report.defenderId))
+          : l10n.reportConvoyWon(place(report.defenderId)),
     };
   }
 
@@ -104,7 +110,9 @@ class Names {
           l10n.movementShipsHome(place(m.shipsHome)),
         MovementKind.returning => l10n.movementReturn(place(m.fromId)),
         MovementKind.settle => l10n.movementSettle(place(m.toId)),
-        MovementKind.barbarianRaid || MovementKind.barbarianReturn => l10n.attackFrom('${_campLevel(m.fromId)}'),
+        MovementKind.barbarianRaid || MovementKind.barbarianReturn => (game.state.camps[m.fromId]?.pirate ?? false)
+            ? l10n.attackFromPirates('${_campLevel(m.fromId)}')
+            : l10n.attackFrom('${_campLevel(m.fromId)}'),
         MovementKind.expedition => l10n.movementExpedition(place(m.toId)),
         MovementKind.transport => l10n.movementTransport(place(m.toId)),
       };

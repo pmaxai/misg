@@ -1181,5 +1181,197 @@
       }
     }
   },
-  "devReveal": "Lift the fog"
+  "devReveal": "Lift the fog",
+  "errStorageFull": "Not enough room in the warehouse.",
+  "errRouteLimit": "This town's market has room for no more trade routes. Raise the market's level.",
+  "errUnknownRoute": "That trade route no longer exists.",
+  "errTooMuch": "The merchants cannot carry that much. Raise the market's level.",
+  "market": "Market",
+  "marketHint": "Merchants carry up to {amount} per trade. Prices rise when you buy and fall when you sell, then drift back.",
+  "@marketHint": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "marketBuy": "Buy",
+  "marketSell": "Sell",
+  "marketPrices": "Buy {buy} · sell {sell} gold for {amount}",
+  "@marketPrices": {
+    "placeholders": {
+      "buy": {
+        "type": "String"
+      },
+      "sell": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "marketDone": "Traded {amount} {resource}.",
+  "@marketDone": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "resource": {
+        "type": "String"
+      }
+    }
+  },
+  "tradeRoutes": "Trade routes",
+  "tradeRoutesUsed": "Routes from this town: {used} of {max}.",
+  "@tradeRoutesUsed": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "noTradeRoutes": "No trade routes yet.",
+  "newTradeRoute": "New trade route",
+  "routeSummary": "{goods} to {town} every {interval}",
+  "@routeSummary": {
+    "placeholders": {
+      "goods": {
+        "type": "String"
+      },
+      "town": {
+        "type": "String"
+      },
+      "interval": {
+        "type": "String"
+      }
+    }
+  },
+  "routeWaiting": "Waiting: {reason}",
+  "@routeWaiting": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "routeNext": "Next shipment in {time}",
+  "@routeNext": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stopRoute": "Stop",
+  "routeInterval": "Every {interval}",
+  "@routeInterval": {
+    "placeholders": {
+      "interval": {
+        "type": "String"
+      }
+    }
+  },
+  "createRoute": "Set up route",
+  "convoyRisk": "Pirate risk at sea: {percent}%",
+  "@convoyRisk": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "escort": "Escort",
+  "escortHint": "Troops on board fight pirates who attack the convoy.",
+  "reportConvoyLost": "Pirates plundered your convoy to {town}",
+  "@reportConvoyLost": {
+    "placeholders": {
+      "town": {
+        "type": "String"
+      }
+    }
+  },
+  "reportConvoyWon": "Your escort drove off pirates near {town}",
+  "@reportConvoyWon": {
+    "placeholders": {
+      "town": {
+        "type": "String"
+      }
+    }
+  },
+  "pirateBase": "Pirate base · level {level}",
+  "@pirateBase": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "pirateBaseBody": "Pirates raid coastal towns and convoys nearby. Send troops by sea to raid them back.",
+  "attackFromPirates": "Pirates from a level {level} base",
+  "@attackFromPirates": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "outpost": "Outpost",
+  "outpostBody": "An outpost has no citizens. Each resource site on its island yields {amount} per hour. It can have a port, a warehouse, a wall and a watchtower.",
+  "@outpostBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "outpostCost": "An outpost costs settlers and {gold} gold. Outposts: {count} of {max}.",
+  "@outpostCost": {
+    "placeholders": {
+      "gold": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "foundOutpostHere": "Found an outpost here",
+  "effectMarket": "Carries {amount} per trade · {routes} trade routes",
+  "@effectMarket": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "routes": {
+        "type": "String"
+      }
+    }
+  },
+  "effectWatchtower": "Spots raiders {hours} h before they arrive · sees {tiles} tiles further",
+  "@effectWatchtower": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "tiles": {
+        "type": "String"
+      }
+    }
+  },
+  "timers": "Timers",
+  "pirateThreat": "Pirates nearby: about {count} raids a day",
+  "@pirateThreat": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  }
 }

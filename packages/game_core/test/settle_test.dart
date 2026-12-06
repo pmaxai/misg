@@ -92,7 +92,7 @@ void main() {
       firstTown(game).buildings['palace'] = 1;
       expect(send('nope', {'settlers': 1}), CommandError.unknownTarget);
       expect(send(island.id, {'settlers': 1}), CommandError.noPort);
-      expect(send(outpost.id, {'settlers': 1}), CommandError.notHere);
+      expect(send(outpost.id, {'settlers': 1}), CommandError.noPort);
       expect(send(firstTown(game).siteId, {'settlers': 1}), CommandError.siteTaken);
       expect(send(sites[0].id, {}), CommandError.noUnits);
       expect(send(sites[0].id, {'dragon': 1}), CommandError.unknownUnit);
