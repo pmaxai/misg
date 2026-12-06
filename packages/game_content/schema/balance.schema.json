@@ -24,7 +24,9 @@
     "buildQueueSlots",
     "speeds",
     "foundTown",
-    "corruption"
+    "corruption",
+    "exploration",
+    "landTransportMinutesPerTile"
   ],
   "additionalProperties": false,
   "properties": {
@@ -201,6 +203,33 @@
           "maximum": 1
         }
       }
+    },
+    "exploration": {
+      "type": "object",
+      "required": [
+        "capitalRadius",
+        "townRadius",
+        "scoutRadius"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "capitalRadius": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "townRadius": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "scoutRadius": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "landTransportMinutesPerTile": {
+      "type": "number",
+      "exclusiveMinimum": 0
     }
   }
 }

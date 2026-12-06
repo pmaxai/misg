@@ -90,6 +90,10 @@ class MoreTab extends StatelessWidget {
                     ),
                     child: Text(l10n.grantResources),
                   ),
+                  OutlinedButton(
+                    onPressed: () => controller.run(DebugRevealCommand.new),
+                    child: Text(l10n.devReveal),
+                  ),
                 ],
               ),
               SwitchListTile(

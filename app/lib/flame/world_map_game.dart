@@ -38,6 +38,14 @@ class TownSiteTarget extends MapTarget {
   final TownSite site;
 }
 
+/// An uncharted tile, a goal for an expedition (SEA-03).
+class FogTarget extends MapTarget {
+  const FogTarget(this.x, this.y);
+
+  final int x;
+  final int y;
+}
+
 /// The zoomable world map (MAP-11), drawn with Flame. Gestures come from the
 /// Flutter widget around it through [panBy], [zoomBy] and [tapAt].
 class WorldMapGame extends FlameGame {
@@ -67,6 +75,7 @@ class WorldMapGame extends FlameGame {
 
   @override
   Future<void> onLoad() async {
+    cache.sync(view);
     cache.overview();
     world.add(_TerrainLayer(this)..priority = 0);
     world.add(_OverlayLayer(this)..priority = 1);
@@ -140,6 +149,10 @@ class WorldMapGame extends FlameGame {
     if (site != null) {
       return isoCenter(site.x, site.y);
     }
+    final tile = parseTileId(id);
+    if (tile != null) {
+      return isoCenter(tile.$1, tile.$2);
+    }
     return null;
   }
 
@@ -166,20 +179,32 @@ class WorldMapGame extends FlameGame {
       consider(TownTarget(town.id), town.x, town.y, 0);
     }
     for (final camp in view.state.camps.values) {
-      if (!camp.razed) {
+      if (!camp.razed && view.isRevealed(camp.x, camp.y)) {
         consider(CampTarget(camp.id), camp.x, camp.y, 0.2);
       }
     }
     if (zoom >= 0.3) {
       final occupied = {for (final t in view.state.towns.values) t.siteId};
       for (final site in worldMap.allSites) {
-        consider(SiteTarget(site), site.x, site.y, 0.5);
+        if (view.isRevealed(site.x, site.y)) {
+          consider(SiteTarget(site), site.x, site.y, 0.5);
+        }
       }
       for (final site in worldMap.allTownSites) {
-        if (!occupied.contains(site.id)) {
+        if (!occupied.contains(site.id) && view.isRevealed(site.x, site.y)) {
           consider(TownSiteTarget(site), site.x, site.y, 0.6);
         }
       }
+    }
+    final tx = tile.x.round();
+    final ty = tile.y.round();
+    if (best == null &&
+        tx >= 0 &&
+        ty >= 0 &&
+        tx < worldMap.width &&
+        ty < worldMap.height &&
+        !view.isRevealed(tx, ty)) {
+      best = FogTarget(tx, ty);
     }
     final target = best;
     if (target != null) {
@@ -188,6 +213,7 @@ class WorldMapGame extends FlameGame {
         CampTarget(:final campId) => campId,
         SiteTarget(:final site) => site.id,
         TownSiteTarget(:final site) => site.id,
+        FogTarget(:final x, :final y) => tileId(x, y),
       };
       onTarget(target);
     } else {
@@ -210,7 +236,7 @@ class _TerrainLayer extends Component {
 
   @override
   void render(Canvas canvas) {
-    final cache = owner.cache;
+    final cache = owner.cache..sync(owner.view);
     final visible = owner.visibleRect();
     if (owner.zoom < WorldMapGame.overviewZoom) {
       final image = cache.overview();
@@ -254,7 +280,7 @@ class _OverlayLayer extends Component {
       final occupied = {for (final t in view.state.towns.values) t.siteId};
       for (final site in game.worldMap.allSites) {
         final c = isoCenter(site.x, site.y);
-        if (!visible.contains(c)) {
+        if (!visible.contains(c) || !view.isRevealed(site.x, site.y)) {
           continue;
         }
         final resource = view.content.site(site.defId).resource;
@@ -267,7 +293,7 @@ class _OverlayLayer extends Component {
       }
       for (final site in game.worldMap.allTownSites) {
         final c = isoCenter(site.x, site.y);
-        if (occupied.contains(site.id) || !visible.contains(c)) {
+        if (occupied.contains(site.id) || !visible.contains(c) || !view.isRevealed(site.x, site.y)) {
           continue;
         }
         _stroke
@@ -280,7 +306,7 @@ class _OverlayLayer extends Component {
     if (zoom >= 0.12) {
       for (final camp in view.state.camps.values) {
         final c = isoCenter(camp.x, camp.y);
-        if (camp.razed || !visible.contains(c)) {
+        if (camp.razed || !visible.contains(c) || !view.isRevealed(camp.x, camp.y)) {
           continue;
         }
         final s = 8 * k;
@@ -315,13 +341,28 @@ class _OverlayLayer extends Component {
         MovementKind.returning => 'marker.return',
         MovementKind.settle => 'marker.settlers',
         MovementKind.barbarianRaid || MovementKind.barbarianReturn => 'marker.barbarians',
+        MovementKind.expedition => 'marker.expedition',
+        MovementKind.transport => 'marker.transport',
       };
       _stroke
         ..color = art.color(colorId).withValues(alpha: 0.8)
         ..strokeWidth = 2 * k;
       canvas.drawLine(a, b, _stroke);
       _fill.color = art.color(colorId);
-      canvas.drawCircle(Offset.lerp(a, b, t)!, 5 * k, _fill);
+      final at = Offset.lerp(a, b, t)!;
+      if (m.bySea) {
+        // A small hull for movements at sea.
+        final hull = Path()
+          ..moveTo(at.dx - 7 * k, at.dy - 2 * k)
+          ..lineTo(at.dx + 7 * k, at.dy - 2 * k)
+          ..lineTo(at.dx + 4 * k, at.dy + 3 * k)
+          ..lineTo(at.dx - 4 * k, at.dy + 3 * k)
+          ..close();
+        canvas.drawPath(hull, _fill);
+        canvas.drawLine(at, at - Offset(0, 9 * k), _stroke);
+      } else {
+        canvas.drawCircle(at, 5 * k, _fill);
+      }
     }
 
     for (final town in view.state.towns.values) {

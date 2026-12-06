@@ -20,6 +20,7 @@ Game readyToSettle({int palace = 1}) {
     ..['palace'] = palace;
   town.units['settlers'] = 1;
   game.state.gold = 5000;
+  game.execute(DebugRevealCommand(t0));
   return game;
 }
 
@@ -81,7 +82,8 @@ void main() {
       final game = readyToSettle(palace: 0);
       final sites = freeSites(game);
       final camp = nearestCamp(game);
-      final island = game.map.allTownSites.firstWhere((s) => game.map.region(s.regionId).island);
+      final island = nearestIslandSite(game);
+      final outpost = game.map.allTownSites.firstWhere((s) => s.outpostOnly);
       firstTown(game).units['spearman'] = 5;
       CommandError? send(String target, Map<String, int> units, [Mission mission = Mission.settle]) =>
           game.execute(SendTroopsCommand(t0, 't1', target, units, mission)).error;
@@ -89,7 +91,8 @@ void main() {
       expect(send(sites[0].id, {'settlers': 1}), CommandError.townLimit);
       firstTown(game).buildings['palace'] = 1;
       expect(send('nope', {'settlers': 1}), CommandError.unknownTarget);
-      expect(send(island.id, {'settlers': 1}), CommandError.unreachable);
+      expect(send(island.id, {'settlers': 1}), CommandError.noPort);
+      expect(send(outpost.id, {'settlers': 1}), CommandError.notHere);
       expect(send(firstTown(game).siteId, {'settlers': 1}), CommandError.siteTaken);
       expect(send(sites[0].id, {}), CommandError.noUnits);
       expect(send(sites[0].id, {'dragon': 1}), CommandError.unknownUnit);

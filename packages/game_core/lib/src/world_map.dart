@@ -96,8 +96,10 @@ class WorldMap {
     required this.startTownSiteId,
   }) : _tiles = tiles;
 
-  /// Bumped whenever generation changes, so old saves can be detected.
-  static const int generatorVersion = 1;
+  /// Bumped whenever generation changes. Worlds keep the version they were
+  /// created with, so an old world is always generated the same way.
+  /// Version 2 puts the capital on the coast (SEA-01).
+  static const int generatorVersion = 2;
 
   /// Luxury sites found on islands.
   static const List<String> luxurySites = ['vineyard', 'marble_quarry', 'silver_mine'];
@@ -151,6 +153,198 @@ class WorldMap {
 
   int get landTiles => _tiles.where((t) => Terrain.values[t].isLand).length;
 
+  bool isWater(int x, int y) => terrainAt(x, y).isWater;
+
+  final Map<int, (int, int)?> _harbors = {};
+  final Map<int, double?> _seaDistances = {};
+
+  /// The sea tile where ships dock for a place at (x, y): the nearest water
+  /// tile within two tiles, or null when the place is inland.
+  (int, int)? harborOf(int x, int y) => _harbors.putIfAbsent(y * width + x, () {
+        (int, int)? best;
+        var bestD = double.infinity;
+        for (var dy = -2; dy <= 2; dy++) {
+          for (var dx = -2; dx <= 2; dx++) {
+            if (!isWater(x + dx, y + dy) || x + dx < 0 || y + dy < 0 || x + dx >= width || y + dy >= height) {
+              continue;
+            }
+            final d = math.sqrt((dx * dx + dy * dy).toDouble());
+            if (d < bestD) {
+              bestD = d;
+              best = (x + dx, y + dy);
+            }
+          }
+        }
+        return best;
+      });
+
+  bool isCoastal(int x, int y) => harborOf(x, y) != null;
+
+  /// Where ships put in for a place at (x, y): its harbor, or else the nearest
+  /// water tile within ten tiles. Null for places deep inland.
+  (int, int)? landingOf(int x, int y) {
+    if (isWater(x, y)) {
+      return (x, y);
+    }
+    final harbor = harborOf(x, y);
+    if (harbor != null) {
+      return harbor;
+    }
+    (int, int)? best;
+    var bestD = double.infinity;
+    for (var dy = -10; dy <= 10; dy++) {
+      for (var dx = -10; dx <= 10; dx++) {
+        final nx = x + dx;
+        final ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= width || ny >= height || !isWater(nx, ny)) {
+          continue;
+        }
+        final d = math.sqrt((dx * dx + dy * dy).toDouble());
+        if (d < bestD) {
+          bestD = d;
+          best = (nx, ny);
+        }
+      }
+    }
+    return best;
+  }
+
+  /// Landmass of a region: 0 for the mainland, otherwise one per island.
+  int landmassOfRegion(String regionId) {
+    final r = region(regionId);
+    return r.island ? r.index + 1 : 0;
+  }
+
+  /// Landmass of a tile, matching [landmassOfRegion]; -1 for water. Every
+  /// stretch of land that holds a mainland region counts as the mainland, so
+  /// troops can always march between mainland regions.
+  int landmassAt(int x, int y) {
+    if (isWater(x, y)) {
+      return -1;
+    }
+    return _landmasses[y * width + x];
+  }
+
+  late final Int32List _landmasses = () {
+    final n = width * height;
+    final component = Int32List(n)..fillRange(0, n, -1);
+    final ids = <int>[];
+    for (var start = 0; start < n; start++) {
+      if (component[start] != -1 || Terrain.values[_tiles[start]].isWater) {
+        continue;
+      }
+      final number = ids.length;
+      final stack = [start];
+      component[start] = number;
+      while (stack.isNotEmpty) {
+        final i = stack.removeLast();
+        final x = i % width;
+        final y = i ~/ width;
+        for (var dy = -1; dy <= 1; dy++) {
+          for (var dx = -1; dx <= 1; dx++) {
+            final nx = x + dx;
+            final ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= width || ny >= height) {
+              continue;
+            }
+            final j = ny * width + nx;
+            if (component[j] == -1 && Terrain.values[_tiles[j]].isLand) {
+              component[j] = number;
+              stack.add(j);
+            }
+          }
+        }
+      }
+      ids.add(1000000 + number);
+    }
+    for (final r in regions) {
+      if (r.x < 0 || r.y < 0 || r.x >= width || r.y >= height) {
+        continue;
+      }
+      final c = component[r.y * width + r.x];
+      if (c == -1) {
+        continue;
+      }
+      if (!r.island) {
+        ids[c] = 0;
+      } else if (ids[c] != 0) {
+        ids[c] = r.index + 1;
+      }
+    }
+    return Int32List.fromList([for (var i = 0; i < n; i++) component[i] == -1 ? -1 : ids[component[i]]]);
+  }();
+
+  /// Shortest distance over water between two water tiles, in tiles, or null
+  /// when no sea route connects them. Diagonal steps count as 1.414 tiles.
+  double? seaDistance((int, int) from, (int, int) to) {
+    final a = from.$2 * width + from.$1;
+    final b = to.$2 * width + to.$1;
+    final key = a < b ? a * width * height + b : b * width * height + a;
+    return _seaDistances.putIfAbsent(key, () => seaPath(from, to)?.distance);
+  }
+
+  /// The tiles of the shortest sea route (A*), or null when there is none.
+  ({double distance, List<(int, int)> tiles})? seaPath((int, int) from, (int, int) to) {
+    if (!isWater(from.$1, from.$2) || !isWater(to.$1, to.$2)) {
+      return null;
+    }
+    final n = width * height;
+    final start = from.$2 * width + from.$1;
+    final goal = to.$2 * width + to.$1;
+    final cost = Float64List(n)..fillRange(0, n, double.infinity);
+    final parent = Int32List(n)..fillRange(0, n, -1);
+    final closed = Uint8List(n);
+    final heap = _Heap();
+    double h(int i) {
+      final dx = ((i % width) - to.$1).abs().toDouble();
+      final dy = ((i ~/ width) - to.$2).abs().toDouble();
+      return math.max(dx, dy) + (math.sqrt2 - 1) * math.min(dx, dy);
+    }
+
+    cost[start] = 0;
+    heap.push(h(start), start);
+    while (heap.isNotEmpty) {
+      final i = heap.pop();
+      if (closed[i] == 1) {
+        continue;
+      }
+      if (i == goal) {
+        break;
+      }
+      closed[i] = 1;
+      final x = i % width;
+      final y = i ~/ width;
+      for (var dy = -1; dy <= 1; dy++) {
+        for (var dx = -1; dx <= 1; dx++) {
+          if (dx == 0 && dy == 0) {
+            continue;
+          }
+          final nx = x + dx;
+          final ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height || !isWater(nx, ny)) {
+            continue;
+          }
+          final j = ny * width + nx;
+          final step = dx != 0 && dy != 0 ? math.sqrt2 : 1.0;
+          final next = cost[i] + step;
+          if (next < cost[j]) {
+            cost[j] = next;
+            parent[j] = i;
+            heap.push(next + h(j), j);
+          }
+        }
+      }
+    }
+    if (cost[goal] == double.infinity) {
+      return null;
+    }
+    final tiles = <(int, int)>[];
+    for (var i = goal; i != -1; i = parent[i]) {
+      tiles.add((i % width, i ~/ width));
+    }
+    return (distance: cost[goal], tiles: tiles.reversed.toList());
+  }
+
   /// Straight-line distance between two tiles.
   static double distance(int x1, int y1, int x2, int y2) {
     final dx = (x1 - x2).toDouble();
@@ -159,12 +353,21 @@ class WorldMap {
   }
 
   /// Generates a world. The same arguments always give the same map.
-  static WorldMap generate({required int seed, required WorldSize size, required BarbarianConfig barbarians}) =>
-      _Generator(seed, size, barbarians).run();
+  static WorldMap generate({
+    required int seed,
+    required WorldSize size,
+    required BarbarianConfig barbarians,
+    int version = generatorVersion,
+  }) {
+    if (version < 1 || version > generatorVersion) {
+      throw ArgumentError.value(version, 'version', 'unknown map generator version');
+    }
+    return _Generator(seed, size, barbarians, version).run();
+  }
 }
 
 class _Generator {
-  _Generator(this.seed, this.size, this.barbarians)
+  _Generator(this.seed, this.size, this.barbarians, this.version)
       : width = size.width,
         height = size.height,
         rng = Rng(seed ^ 0x51ED),
@@ -174,6 +377,7 @@ class _Generator {
   final int seed;
   final WorldSize size;
   final BarbarianConfig barbarians;
+  final int version;
   final int width;
   final int height;
   final Rng rng;
@@ -227,7 +431,11 @@ class _Generator {
     }
     final start = _chooseStart();
     _placeCamps(start);
-    final startSite = start.townSites.first;
+    // From version 2 the capital sits on the coast, so the way to the
+    // islands is open from the start (SEA-01).
+    final startSite = version >= 2
+        ? start.townSites.firstWhere((s) => _nearWater(s.x, s.y, 2), orElse: () => start.townSites.first)
+        : start.townSites.first;
     return WorldMap._(
       seed: seed,
       width: width,
@@ -471,6 +679,17 @@ class _Generator {
     }
   }
 
+  bool _nearWater(int x, int y, int r) {
+    for (var dy = -r; dy <= r; dy++) {
+      for (var dx = -r; dx <= r; dx++) {
+        if (inside(x + dx, y + dy) && terrain(x + dx, y + dy).isWater) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   int _landAround(int x, int y, int r) {
     var count = 0;
     for (var dy = -r; dy <= r; dy++) {
@@ -546,8 +765,13 @@ class _Generator {
     final targetY = cy;
     Region? best;
     var bestDistance = double.infinity;
+    final coastal = version >= 2 &&
+        regions.any((r) => !r.island && r.townSites.any((s) => _nearWater(s.x, s.y, 2)));
     for (final r in regions) {
       if (r.island || r.townSites.isEmpty) {
+        continue;
+      }
+      if (coastal && !r.townSites.any((s) => _nearWater(s.x, s.y, 2))) {
         continue;
       }
       final d = WorldMap.distance(r.x, r.y, targetX.round(), targetY.round());
@@ -596,4 +820,63 @@ class _Island {
   final int y;
   final double radius;
   final IslandSize size;
+}
+
+/// A small binary min-heap of (priority, value) pairs for path finding.
+class _Heap {
+  final List<double> _keys = [];
+  final List<int> _values = [];
+
+  bool get isNotEmpty => _keys.isNotEmpty;
+
+  void push(double key, int value) {
+    _keys.add(key);
+    _values.add(value);
+    var i = _keys.length - 1;
+    while (i > 0) {
+      final up = (i - 1) >> 1;
+      if (_keys[up] <= _keys[i]) {
+        break;
+      }
+      _swap(i, up);
+      i = up;
+    }
+  }
+
+  int pop() {
+    final top = _values[0];
+    final lastKey = _keys.removeLast();
+    final lastValue = _values.removeLast();
+    if (_keys.isNotEmpty) {
+      _keys[0] = lastKey;
+      _values[0] = lastValue;
+      var i = 0;
+      while (true) {
+        final l = 2 * i + 1;
+        final r = l + 1;
+        var smallest = i;
+        if (l < _keys.length && _keys[l] < _keys[smallest]) {
+          smallest = l;
+        }
+        if (r < _keys.length && _keys[r] < _keys[smallest]) {
+          smallest = r;
+        }
+        if (smallest == i) {
+          break;
+        }
+        _swap(i, smallest);
+        i = smallest;
+      }
+    }
+    return top;
+  }
+
+  void _swap(int a, int b) {
+    final k = _keys[a];
+    _keys[a] = _keys[b];
+    _keys[b] = k;
+    final v = _values[a];
+    _values[a] = _values[b];
+    _values[b] = v;
+  }
 }

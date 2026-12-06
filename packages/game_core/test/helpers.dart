@@ -34,13 +34,47 @@ Town firstTown(Game game) => game.state.towns.values.first;
 SiteState siteOf(Game game, String defId) =>
     game.sitesOf(firstTown(game)).firstWhere((s) => s.defId == defId);
 
-/// The mainland camp nearest to the first town.
+/// The mainland camp nearest to the first town. Lifts the fog when the camp
+/// is not charted yet, so it can be raided.
 CampState nearestCamp(Game game) {
   final town = firstTown(game);
   final camps = game.state.camps.values.where((c) => !game.map.region(c.regionId).island).toList()
     ..sort((a, b) => WorldMap.distance(a.x, a.y, town.x, town.y)
         .compareTo(WorldMap.distance(b.x, b.y, town.x, town.y)));
-  return camps.first;
+  final camp = camps.first;
+  if (!game.isRevealed(camp.x, camp.y)) {
+    game.execute(DebugRevealCommand(game.now));
+  }
+  return camp;
+}
+
+/// Gives the first town a port, a shipyard and [cogs] cogs and [explorers]
+/// explorers, and lifts the fog. The first town must be on the coast.
+Town harborTown(Game game, {int cogs = 2, int explorers = 1}) {
+  final town = firstTown(game);
+  town.buildings
+    ..['town_hall'] = 6
+    ..['port'] = 1
+    ..['shipyard'] = 1;
+  if (cogs > 0) {
+    town.ships['cog'] = cogs;
+  }
+  if (explorers > 0) {
+    town.ships['explorer'] = explorers;
+  }
+  game.state.gold = 1e6;
+  return town;
+}
+
+/// An island town site that takes a town, nearest to the first town.
+TownSite nearestIslandSite(Game game) {
+  final town = firstTown(game);
+  final sites = game.map.allTownSites
+      .where((s) => !s.outpostOnly && game.map.region(s.regionId).island)
+      .toList()
+    ..sort((a, b) => WorldMap.distance(a.x, a.y, town.x, town.y)
+        .compareTo(WorldMap.distance(b.x, b.y, town.x, town.y)));
+  return sites.first;
 }
 
 String stateJson(Game game) => jsonEncode(game.state.toJson());

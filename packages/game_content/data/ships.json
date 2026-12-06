@@ -1,0 +1,55 @@
+{
+  "ships": [
+    {
+      "id": "explorer",
+      "name": {
+        "en": "Explorer"
+      },
+      "description": {
+        "en": "Fast ship without cargo. Sails into the unknown and charts the sea and islands it passes."
+      },
+      "speedMinutesPerTile": 4,
+      "troopSlots": 0,
+      "cargo": 0,
+      "cost": {
+        "wood": 300,
+        "iron": 50
+      },
+      "upkeepGoldPerHour": 2,
+      "buildSeconds": 1200,
+      "revealRadius": 6,
+      "requires": {
+        "buildings": {
+          "shipyard": 1
+        }
+      },
+      "goldCost": 80
+    },
+    {
+      "id": "cog",
+      "name": {
+        "en": "Cog"
+      },
+      "description": {
+        "en": "Sturdy cargo ship. Carries 40 troop places (settlers take 20) or 500 goods."
+      },
+      "speedMinutesPerTile": 7,
+      "troopSlots": 40,
+      "cargo": 500,
+      "cost": {
+        "wood": 450,
+        "stone": 50,
+        "iron": 80
+      },
+      "upkeepGoldPerHour": 3,
+      "buildSeconds": 1500,
+      "revealRadius": 2,
+      "requires": {
+        "buildings": {
+          "shipyard": 1
+        }
+      },
+      "goldCost": 120
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import '../flame/world_map_game.dart';
 import '../game/format.dart';
 import '../game/game_scope.dart';
 import 'common.dart';
+import 'goods_sheet.dart';
 import 'names.dart';
 
 /// The world map with towns, camps and troop movements (MAP-11).
@@ -120,14 +121,25 @@ class _MapTabState extends State<MapTab> {
       builder: (_) => switch (target) {
         CampTarget(:final campId) => CampSheet(campId: campId),
         TownTarget(:final townId) => _OwnTownSheet(townId: townId),
-        SiteTarget(:final site) => _InfoSheet(
-            title: Names(context.l10n, context.lang, GameScope.read(context).view).site(site.defId),
-            body: context.l10n.levelValue('${GameScope.read(context).view.state.sites[site.id]?.level ?? 1}'),
-          ),
+        SiteTarget(:final site) => _siteSheet(context, site),
         TownSiteTarget(:final site) => _TownSiteSheet(siteId: site.id),
+        FogTarget(:final x, :final y) => _FogSheet(x: x, y: y),
       },
     );
   }
+}
+
+Widget _siteSheet(BuildContext context, MapSite site) {
+  final view = GameScope.read(context).view;
+  final names = Names(context.l10n, context.lang, view);
+  final island = names.islandInfo(site.regionId);
+  return _InfoSheet(
+    title: names.site(site.defId),
+    body: [
+      context.l10n.levelValue('${view.state.sites[site.id]?.level ?? 1}'),
+      if (island != null) island,
+    ].join('\n'),
+  );
 }
 
 class _InfoSheet extends StatelessWidget {
@@ -176,7 +188,7 @@ class _OwnTownSheet extends StatelessWidget {
             Text(town.name, style: Theme.of(context).textTheme.headlineSmall),
             Text(context.l10n.yourTown),
             const SizedBox(height: 12),
-            if (controller.town.id != townId)
+            if (controller.town.id != townId) ...[
               FilledButton(
                 onPressed: () {
                   controller.selectTown(townId);
@@ -184,6 +196,21 @@ class _OwnTownSheet extends StatelessWidget {
                 },
                 child: Text(context.l10n.switchToTown),
               ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.inventory_2),
+                onPressed: () {
+                  Navigator.pop(context);
+                  showModalBottomSheet<void>(
+                    context: context,
+                    showDragHandle: true,
+                    isScrollControlled: true,
+                    builder: (_) => SendGoodsSheet(toTownId: townId),
+                  );
+                },
+                label: Text(context.l10n.sendGoods),
+              ),
+            ],
           ],
         ),
       ),
@@ -206,7 +233,8 @@ class _TownSiteSheet extends StatelessWidget {
     if (site == null) {
       return const SizedBox.shrink();
     }
-    final island = game.map.region(site.regionId).island;
+    final names = Names(l10n, context.lang, game);
+    final island = names.islandInfo(site.regionId);
     final town = controller.town;
     final distance = WorldMap.distance(town.x, town.y, site.x, site.y);
     return SafeArea(
@@ -218,11 +246,11 @@ class _TownSiteSheet extends StatelessWidget {
           children: [
             Text(site.outpostOnly ? l10n.outpostSite : l10n.freeTownSite,
                 style: Theme.of(context).textTheme.headlineSmall),
+            if (island != null) Text(island),
             Text(l10n.distanceTiles(distance.toStringAsFixed(1))),
+            if (island != null) Text(l10n.bySeaHint, style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 8),
-            if (island)
-              Text(l10n.islandUnreachable)
-            else if (!site.outpostOnly) ...[
+            if (!site.outpostOnly) ...[
               Text(l10n.foundTownCost(
                 formatAmount(game.balance.foundTownGold, context.lang),
                 '${game.state.towns.length + game.settlersUnderway}',
@@ -267,9 +295,9 @@ class CampSheet extends StatelessWidget {
       return const SizedBox.shrink();
     }
     final town = controller.town;
-    final island = game.map.region(camp.regionId).island;
+    final island = names.islandInfo(camp.regionId);
     final distance = WorldMap.distance(town.x, town.y, camp.x, camp.y);
-    final spearTime = game.travelTime(town, camp, const {'spearman': 1});
+    final route = game.routeTo(town, camp.id, units: const {'spearman': 1});
     final lastScout = game.state.reports
         .where((r) => r.kind == ReportKind.scout && r.defenderId == campId && r.scoutedTroops != null)
         .firstOrNull;
@@ -281,7 +309,12 @@ class CampSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(l10n.campLevel('${camp.level}'), style: Theme.of(context).textTheme.headlineSmall),
-            Text(l10n.tilesAndTime(distance.toStringAsFixed(1), formatDuration(spearTime))),
+            if (island != null) Text(island),
+            Text(route.ok
+                ? l10n.tilesAndTime(distance.toStringAsFixed(1), formatDuration(route.duration))
+                : l10n.distanceTiles(distance.toStringAsFixed(1))),
+            if (route.bySea) Text(l10n.routeBySea(names.place(route.portId!), '${route.ships}')),
+            if (!route.ok && island != null) Text(l10n.bySeaHint, style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 8),
             if (lastScout != null) ...[
               Text(l10n.lastScout(names.army(lastScout.scoutedTroops!))),
@@ -289,28 +322,25 @@ class CampSheet extends StatelessWidget {
             ] else
               Text(l10n.noScoutYet),
             const SizedBox(height: 16),
-            if (island)
-              Text(l10n.islandUnreachable)
-            else
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      icon: const Icon(Icons.visibility),
-                      onPressed: () => _send(context, Mission.scout),
-                      label: Text(l10n.scoutAction),
-                    ),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.visibility),
+                    onPressed: () => _send(context, Mission.scout),
+                    label: Text(l10n.scoutAction),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton.icon(
-                      icon: const Icon(Icons.flag),
-                      onPressed: () => _send(context, Mission.raid),
-                      label: Text(l10n.raidAction),
-                    ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton.icon(
+                    icon: const Icon(Icons.flag),
+                    onPressed: () => _send(context, Mission.raid),
+                    label: Text(l10n.raidAction),
                   ),
-                ],
-              ),
+                ),
+              ],
+            ),
           ],
         ),
       ),
@@ -373,7 +403,7 @@ class _SendTroopsSheetState extends State<SendTroopsSheet> {
       for (final e in _picked.entries)
         if (e.value > 0) e.key: e.value.clamp(0, available[e.key] ?? 0).toInt(),
     };
-    final travel = army.isEmpty ? 0 : game.travelTimeTo(town, target.$1, target.$2, army);
+    final route = army.isEmpty ? null : game.routeTo(town, widget.targetId, units: army);
     final title = switch (widget.mission) {
       Mission.scout => '${l10n.scoutAction} · ${names.place(widget.targetId)}',
       Mission.raid => '${l10n.raidAction} · ${names.place(widget.targetId)}',
@@ -401,14 +431,22 @@ class _SendTroopsSheetState extends State<SendTroopsSheet> {
                 ],
               ),
             const SizedBox(height: 8),
-            if (army.isNotEmpty) ...[
-              Text(l10n.travelTime(formatDuration(travel))),
+            if (route != null) ...[
+              if (route.ok) Text(l10n.travelTime(formatDuration(route.duration))),
+              if (route.bySea) Text(l10n.routeBySea(names.place(route.portId!), '${route.ships}')),
+              if (!route.ok)
+                Text(
+                  route.error == CommandError.notEnoughShips
+                      ? l10n.routeNeedsShips('${route.ships}')
+                      : errorText(l10n, route.error!),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
               if (widget.mission == Mission.raid)
                 Text(l10n.carryValue(formatAmount(game.combat.carryCapacity(army), context.lang))),
             ],
             const SizedBox(height: 12),
             FilledButton(
-              onPressed: army.isEmpty
+              onPressed: army.isEmpty || !(route?.ok ?? false)
                   ? null
                   : () {
                       final result = controller.run(
@@ -419,6 +457,64 @@ class _SendTroopsSheetState extends State<SendTroopsSheet> {
                       }
                     },
               child: Text(l10n.sendTroops),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// An uncharted tile: who would chart it, and the button to send them (SEA-03).
+class _FogSheet extends StatelessWidget {
+  const _FogSheet({required this.x, required this.y});
+
+  final int x;
+  final int y;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = GameScope.of(context);
+    final game = controller.view;
+    final l10n = context.l10n;
+    final names = Names(l10n, context.lang, game);
+    final town = controller.town;
+    final plan = game.planExpedition(town, x, y);
+    final theme = Theme.of(context);
+    final String how;
+    if (!plan.ok) {
+      how = plan.error == CommandError.notEnoughUnits
+          ? l10n.errNotEnoughUnits
+          : errorText(l10n, plan.error!);
+    } else if (plan.bySea) {
+      how = l10n.expeditionByShip(names.place(plan.portId!), formatDuration(plan.duration));
+    } else {
+      how = l10n.expeditionByScout(formatDuration(plan.duration));
+    }
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l10n.unchartedTitle, style: theme.textTheme.headlineSmall),
+            Text(l10n.distanceTiles(WorldMap.distance(town.x, town.y, x, y).toStringAsFixed(1))),
+            const SizedBox(height: 8),
+            Text(l10n.unchartedBody),
+            const SizedBox(height: 8),
+            Text(how, style: TextStyle(color: plan.ok ? null : theme.colorScheme.error)),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              icon: const Icon(Icons.explore),
+              onPressed: plan.ok
+                  ? () {
+                      if (reportResult(context, controller.run((t) => ExploreCommand(t, town.id, x, y)))) {
+                        Navigator.pop(context);
+                      }
+                    }
+                  : null,
+              label: Text(l10n.sendExpedition),
             ),
           ],
         ),

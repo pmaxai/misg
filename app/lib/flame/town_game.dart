@@ -82,8 +82,9 @@ class TownViewGame extends FlameGame {
     final w = toWorld(screen);
     String? best;
     var bestDistance = double.infinity;
+    final town = view.state.towns[townId];
     for (final def in view.content.buildingsBySlot) {
-      if (def.slot >= slotTiles.length) {
+      if (def.slot >= slotTiles.length || (town != null && !view.placementAllowed(town, def))) {
         continue;
       }
       final (x, y) = slotTiles[def.slot];
@@ -131,7 +132,9 @@ class _TownLayer extends Component {
       ..drawPath(paving, _fill..color = const Color(0xFF7DA953));
 
     final building = town.buildQueue.isEmpty ? null : town.buildQueue.first;
-    final defs = view.content.buildingsBySlot.where((d) => d.slot < TownViewGame.slotTiles.length).toList()
+    final defs = view.content.buildingsBySlot
+        .where((d) => d.slot < TownViewGame.slotTiles.length && view.placementAllowed(town, d))
+        .toList()
       ..sort((a, b) {
         final (ax, ay) = TownViewGame.slotTiles[a.slot];
         final (bx, by) = TownViewGame.slotTiles[b.slot];

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'combat.dart';
 import 'commands.dart';
@@ -18,6 +19,7 @@ class HappinessBreakdown {
     required this.buildings,
     required this.research,
     this.corruption = 0,
+    this.tavern = 0,
   });
 
   final double base;
@@ -28,11 +30,53 @@ class HappinessBreakdown {
   /// Negative: unhappiness caused by corruption.
   final double corruption;
 
-  double get total => base + population + buildings + research + corruption;
+  /// Wine poured in the tavern.
+  final double tavern;
+
+  double get total => base + population + buildings + research + corruption + tavern;
+}
+
+/// How a trip from a town to a place goes (SEA-01): overland, or marching to
+/// a port, sailing and landing.
+class RoutePlan {
+  const RoutePlan({required this.duration, this.portId, this.ships = 0, this.seaTiles = 0}) : error = null;
+
+  const RoutePlan.fail(CommandError this.error, {this.ships = 0})
+      : duration = 0,
+        portId = null,
+        seaTiles = 0;
+
+  /// One way, in milliseconds.
+  final int duration;
+
+  /// The town whose ships sail; null over land.
+  final String? portId;
+
+  /// Ships needed.
+  final int ships;
+
+  /// Length of the sea leg in tiles.
+  final double seaTiles;
+
+  final CommandError? error;
+
+  bool get ok => error == null;
+
+  bool get bySea => portId != null;
 }
 
 /// Kinds of future event a notification can be scheduled for (PRG-07).
-enum UpcomingKind { buildingDone, unitsDone, troopsArrive, troopsHome, attackIncoming, storageAlmostFull }
+enum UpcomingKind {
+  buildingDone,
+  unitsDone,
+  troopsArrive,
+  troopsHome,
+  attackIncoming,
+  storageAlmostFull,
+  shipsDone,
+  expeditionArrive,
+  goodsArrive,
+}
 
 /// A future event, used to schedule local notifications (PRG-08).
 class UpcomingEvent {
@@ -124,6 +168,7 @@ class Game {
     final game = Game._(content, state, map, []);
     state.protectionEndsAt = now + game.hours(balance.beginnerProtectionHours);
     state.nextBarbarianRaidAt = state.protectionEndsAt + game._raidInterval();
+    game._initFog();
     game._recomputeRates();
     return game;
   }
@@ -131,8 +176,15 @@ class Game {
   /// Restores a world from its state; the map is generated again from the seed.
   factory Game.fromState(GameContent content, WorldState state, {List<Command>? log}) {
     final size = content.worldSizes[state.sizeId] ?? (throw ArgumentError.value(state.sizeId, 'size'));
-    final map = WorldMap.generate(seed: state.seed, size: size, barbarians: content.barbarians);
-    return Game._(content, state, map, log ?? []);
+    final map =
+        WorldMap.generate(seed: state.seed, size: size, barbarians: content.barbarians, version: state.mapVersion);
+    final game = Game._(content, state, map, log ?? []);
+    final fog = state.revealed;
+    if (fog == null || fog.length != (map.width * map.height + 7) >> 3) {
+      // Saves from before the fog of war: chart what the towns can see.
+      game._initFog();
+    }
+    return game;
   }
 
   final GameContent content;
@@ -208,6 +260,9 @@ class Game {
       }
       if (town.recruitQueue.isNotEmpty) {
         consider(town.recruitQueue.first.endAt);
+      }
+      if (town.shipQueue.isNotEmpty) {
+        consider(town.shipQueue.first.endAt);
       }
     }
     for (final site in state.sites.values) {
@@ -345,6 +400,18 @@ class Game {
         }
         town.recruitQueue.removeAt(0);
       }
+      while (town.shipQueue.isNotEmpty) {
+        final order = town.shipQueue.first;
+        final done = ((time - order.startAt) ~/ order.perUnitMs).clamp(0, order.count).toInt();
+        if (done > order.delivered) {
+          town.ships[order.unitId] = (town.ships[order.unitId] ?? 0) + done - order.delivered;
+          order.delivered = done;
+        }
+        if (order.delivered < order.count) {
+          break;
+        }
+        town.shipQueue.removeAt(0);
+      }
     }
   }
 
@@ -370,6 +437,17 @@ class Game {
       town.productionPerHour
         ..clear()
         ..addAll({for (final e in rates.entries) e.key: e.value * (1 + production) * honest * speed});
+      final wine = winePerHour(town) * speed;
+      if (wine > 0) {
+        final made = town.productionPerHour['wine'] ?? 0;
+        final stock = town.resources['wine'] ?? 0;
+        town.wineServed = made >= wine || stock >= wine * tickMs / msPerHour;
+        if (town.wineServed) {
+          town.productionPerHour['wine'] = made - wine;
+        }
+      } else {
+        town.wineServed = false;
+      }
       town.growthPerHour = happiness(town).total * balance.growthPerHappinessPerHour * speed;
       tax += town.idleCitizens * balance.taxPerIdleCitizenPerHour;
       upkeep += town.scholars * balance.scholarUpkeepPerHour;
@@ -380,6 +458,12 @@ class Game {
       for (final order in town.recruitQueue) {
         upkeep += (order.count - order.delivered) * content.unit(order.unitId).upkeepGoldPerHour;
       }
+      for (final entry in town.ships.entries) {
+        upkeep += entry.value * content.ship(entry.key).upkeepGoldPerHour;
+      }
+      for (final order in town.shipQueue) {
+        upkeep += (order.count - order.delivered) * content.ship(order.unitId).upkeepGoldPerHour;
+      }
     }
     for (final m in state.movements) {
       if (!m.isPlayers) {
@@ -387,6 +471,9 @@ class Game {
       }
       for (final entry in m.units.entries) {
         upkeep += entry.value * content.unit(entry.key).upkeepGoldPerHour;
+      }
+      for (final entry in m.ships.entries) {
+        upkeep += entry.value * content.ship(entry.key).upkeepGoldPerHour;
       }
     }
     state.goldPerHour = (tax * (1 + techEffect(TechEffects.taxBonus)) - upkeep) * speed;
@@ -449,7 +536,11 @@ class Game {
         buildings: _buildingEffect(town, 'chapel', BuildingEffects.happiness),
         research: techEffect(TechEffects.happiness),
         corruption: -corruption(town) * 100,
+        tavern: town.wineServed ? _buildingEffect(town, 'tavern', BuildingEffects.tavernHappiness) : 0,
       );
+
+  /// Wine the tavern pours per hour at speed 1.
+  double winePerHour(Town town) => _buildingEffect(town, 'tavern', BuildingEffects.winePerHour);
 
   bool isCapital(Town town) => town.id == state.capitalId;
 
@@ -457,7 +548,7 @@ class Game {
   int get maxTowns {
     final capital = state.towns[state.capitalId];
     final slots = capital == null ? 0.0 : _buildingEffect(capital, 'palace', BuildingEffects.townSlots);
-    return 1 + slots.floor();
+    return 1 + slots.floor() + techEffect(TechEffects.extraTowns).floor();
   }
 
   /// Settlers on their way to found a town.
@@ -477,6 +568,7 @@ class Game {
   bool placementAllowed(Town town, BuildingDef def) => switch (def.placement) {
         Placements.capital => isCapital(town),
         Placements.colony => !isCapital(town),
+        Placements.coastal => map.isCoastal(town.x, town.y),
         _ => true,
       };
 
@@ -597,19 +689,324 @@ class Game {
     return def != null && !state.technologies.contains(techId) && def.requires.every(state.technologies.contains);
   }
 
-  /// Travel time in milliseconds for [units] from a town to a camp.
-  int travelTime(Town town, CampState camp, Map<String, int> units) => travelTimeTo(town, camp.x, camp.y, units);
+  /// Milliseconds for a trip of [minutes] game minutes at speed 1.
+  int _tripMs(double minutes) => math.max(1000, (minutes * 60000 / state.speed).round());
 
-  /// Travel time in milliseconds for [units] from a town to tile (x, y).
-  int travelTimeTo(Town town, int x, int y, Map<String, int> units) {
-    var slowest = 0.0;
+  /// The slowest unit's minutes per tile, or null without units.
+  double? _slowest(Map<String, int> units) {
+    double? slowest;
     for (final e in units.entries) {
       if (e.value > 0) {
-        slowest = math.max(slowest, content.unit(e.key).speedMinutesPerTile);
+        slowest = math.max(slowest ?? 0, content.unit(e.key).speedMinutesPerTile);
       }
     }
-    final distance = WorldMap.distance(town.x, town.y, x, y);
-    return math.max(1000, (distance * slowest * 60000 / state.speed).round());
+    return slowest;
+  }
+
+  /// Minutes per tile of [ship] at sea, after research.
+  double shipMinutesPerTile(ShipDef ship) =>
+      ship.speedMinutesPerTile * (1 - techEffect(TechEffects.shipSpeedBonus)).clamp(0.2, 1.0).toDouble();
+
+  /// Cogs needed for [units] and [goods].
+  int shipsNeeded(Map<String, int> units, {double goods = 0}) {
+    final cog = content.transportShip;
+    if (cog == null) {
+      return 0;
+    }
+    var places = 0;
+    for (final e in units.entries) {
+      places += content.unit(e.key).citizens * e.value;
+    }
+    var needed = 0;
+    if (places > 0 && cog.troopSlots > 0) {
+      needed = (places / cog.troopSlots).ceil();
+    }
+    if (goods > 0 && cog.cargo > 0) {
+      needed = math.max(needed, (goods / cog.cargo).ceil());
+    }
+    return math.max(1, needed);
+  }
+
+  /// Plans a trip from [from] to tile (x, y) on [landmass] (SEA-01). Over land
+  /// the slowest unit (or a caravan, for goods) sets the pace. Across water
+  /// the troops march to the best port of their landmass, sail in its cogs
+  /// and land; the plan says which port and how many cogs.
+  RoutePlan planRoute(
+    Town from, {
+    required int x,
+    required int y,
+    required int landmass,
+    Map<String, int> units = const {},
+    double goods = 0,
+  }) {
+    final landPace = _slowest(units) ?? balance.landTransportMinutesPerTile;
+    final home = map.landmassOfRegion(from.regionId);
+    if (home == landmass) {
+      return RoutePlan(duration: _tripMs(WorldMap.distance(from.x, from.y, x, y) * landPace));
+    }
+    final cog = content.transportShip;
+    final landing = map.landingOf(x, y);
+    if (cog == null || landing == null) {
+      return const RoutePlan.fail(CommandError.unreachable);
+    }
+    final needed = shipsNeeded(units, goods: goods);
+    final seaPace = shipMinutesPerTile(cog);
+    RoutePlan? best;
+    var anyPort = false;
+    var anyShips = false;
+    for (final port in state.towns.values) {
+      if (map.landmassOfRegion(port.regionId) != home || port.level('port') < 1) {
+        continue;
+      }
+      final harbor = map.harborOf(port.x, port.y);
+      if (harbor == null) {
+        continue;
+      }
+      anyPort = true;
+      if ((port.ships[cog.id] ?? 0) < needed) {
+        continue;
+      }
+      anyShips = true;
+      final sea = map.seaDistance(harbor, landing);
+      if (sea == null) {
+        continue;
+      }
+      final march = WorldMap.distance(from.x, from.y, port.x, port.y) +
+          WorldMap.distance(landing.$1, landing.$2, x, y);
+      final plan = RoutePlan(
+        duration: _tripMs(march * landPace + sea * seaPace),
+        portId: port.id,
+        ships: needed,
+        seaTiles: sea,
+      );
+      if (best == null || plan.duration < best.duration) {
+        best = plan;
+      }
+    }
+    if (best != null) {
+      return best;
+    }
+    final error = !anyPort
+        ? CommandError.noPort
+        : !anyShips
+            ? CommandError.notEnoughShips
+            : CommandError.unreachable;
+    return RoutePlan.fail(error, ships: needed);
+  }
+
+  /// Plans a trip to a camp, a town site or one of the player's towns.
+  RoutePlan routeTo(Town from, String targetId, {Map<String, int> units = const {}, double goods = 0}) {
+    final camp = state.camps[targetId];
+    if (camp != null) {
+      return planRoute(from,
+          x: camp.x, y: camp.y, landmass: map.landmassOfRegion(camp.regionId), units: units, goods: goods);
+    }
+    final site = map.findTownSite(targetId);
+    if (site != null) {
+      return planRoute(from,
+          x: site.x, y: site.y, landmass: map.landmassOfRegion(site.regionId), units: units, goods: goods);
+    }
+    final town = state.towns[targetId];
+    if (town != null) {
+      return planRoute(from,
+          x: town.x, y: town.y, landmass: map.landmassOfRegion(town.regionId), units: units, goods: goods);
+    }
+    return const RoutePlan.fail(CommandError.unknownTarget);
+  }
+
+  /// Travel time in milliseconds for [units] from a town to a camp.
+  int travelTime(Town town, CampState camp, Map<String, int> units) => routeTo(town, camp.id, units: units).duration;
+
+  /// Plans an expedition from [from] toward tile (x, y) (SEA-03): a scout
+  /// over land on the same landmass, otherwise an explorer from the nearest
+  /// port of that landmass.
+  RoutePlan planExpedition(Town from, int x, int y) {
+    if (x < 0 || y < 0 || x >= map.width || y >= map.height) {
+      return const RoutePlan.fail(CommandError.unknownTarget);
+    }
+    final home = map.landmassOfRegion(from.regionId);
+    if (map.landmassAt(x, y) == home) {
+      final scout = scoutAt(from);
+      if (scout == null) {
+        return const RoutePlan.fail(CommandError.notEnoughUnits);
+      }
+      final pace = content.unit(scout).speedMinutesPerTile;
+      return RoutePlan(duration: _tripMs(WorldMap.distance(from.x, from.y, x, y) * pace));
+    }
+    final explorer = content.explorerShip;
+    final target = map.landingOf(x, y);
+    if (explorer == null || target == null) {
+      return const RoutePlan.fail(CommandError.unreachable);
+    }
+    RoutePlan? best;
+    var anyPort = false;
+    var anyShips = false;
+    for (final port in state.towns.values) {
+      if (map.landmassOfRegion(port.regionId) != home || port.level('port') < 1) {
+        continue;
+      }
+      final harbor = map.harborOf(port.x, port.y);
+      if (harbor == null) {
+        continue;
+      }
+      anyPort = true;
+      if ((port.ships[explorer.id] ?? 0) < 1) {
+        continue;
+      }
+      anyShips = true;
+      final sea = map.seaDistance(harbor, target);
+      if (sea == null) {
+        continue;
+      }
+      final plan = RoutePlan(
+        duration: _tripMs(sea * shipMinutesPerTile(explorer)),
+        portId: port.id,
+        ships: 1,
+        seaTiles: sea,
+      );
+      if (best == null || plan.duration < best.duration) {
+        best = plan;
+      }
+    }
+    if (best != null) {
+      return best;
+    }
+    final error = !anyPort
+        ? CommandError.noPort
+        : !anyShips
+            ? CommandError.notEnoughShips
+            : CommandError.unreachable;
+    return RoutePlan.fail(error, ships: 1);
+  }
+
+  /// A scout unit waiting in [town], or null.
+  String? scoutAt(Town town) {
+    for (final def in content.units.values) {
+      if (def.isScout && (town.units[def.id] ?? 0) > 0) {
+        return def.id;
+      }
+    }
+    return null;
+  }
+
+  // ------------------------------------------------------------- fog
+
+  /// Whether tile (x, y) has been charted (MAP-06).
+  bool isRevealed(int x, int y) {
+    if (x < 0 || y < 0 || x >= map.width || y >= map.height) {
+      return false;
+    }
+    final bits = state.revealed;
+    if (bits == null) {
+      return true;
+    }
+    final i = y * map.width + x;
+    return bits[i >> 3] & (1 << (i & 7)) != 0;
+  }
+
+  /// Share of the map charted so far, 0 to 1.
+  double get revealedShare {
+    final bits = state.revealed;
+    if (bits == null) {
+      return 1;
+    }
+    var count = 0;
+    for (final b in bits) {
+      var v = b;
+      while (v != 0) {
+        v &= v - 1;
+        count++;
+      }
+    }
+    return count / (map.width * map.height);
+  }
+
+  void _initFog() {
+    state.revealed = Uint8List((map.width * map.height + 7) >> 3);
+    state.revealCount++;
+    for (final town in state.towns.values) {
+      _reveal(town.x, town.y, isCapital(town) ? balance.revealCapitalRadius : balance.revealTownRadius);
+    }
+  }
+
+  /// Charts every tile within [radius] of (cx, cy); returns how many were new.
+  int _reveal(int cx, int cy, int radius) {
+    final bits = state.revealed;
+    if (bits == null) {
+      return 0;
+    }
+    var count = 0;
+    final limit = radius * radius + radius;
+    for (var dy = -radius; dy <= radius; dy++) {
+      final y = cy + dy;
+      if (y < 0 || y >= map.height) {
+        continue;
+      }
+      for (var dx = -radius; dx <= radius; dx++) {
+        final x = cx + dx;
+        if (x < 0 || x >= map.width || dx * dx + dy * dy > limit) {
+          continue;
+        }
+        final i = y * map.width + x;
+        final mask = 1 << (i & 7);
+        if (bits[i >> 3] & mask == 0) {
+          bits[i >> 3] |= mask;
+          count++;
+        }
+      }
+    }
+    if (count > 0) {
+      state.revealCount++;
+    }
+    return count;
+  }
+
+  // ------------------------------------------------------------- ships
+
+  /// Why ships cannot be built now, or null when they can (SEA-02).
+  CommandError? checkBuildShips(Town town, String shipId, int count) {
+    final def = content.ships[shipId];
+    if (def == null) {
+      return CommandError.unknownShip;
+    }
+    if (count <= 0) {
+      return CommandError.invalidCount;
+    }
+    if (!meetsRequirements(town, def.requires)) {
+      return CommandError.requirementsMissing;
+    }
+    if (!canAfford(town, {for (final e in def.cost.entries) e.key: e.value * count})) {
+      return CommandError.notEnoughResources;
+    }
+    if (state.gold + 1e-9 < def.goldCost * count) {
+      return CommandError.notEnoughGold;
+    }
+    return null;
+  }
+
+  /// The most ships of [shipId] the town could order right now.
+  int maxShips(Town town, String shipId) {
+    final def = content.ships[shipId];
+    if (def == null || !meetsRequirements(town, def.requires)) {
+      return 0;
+    }
+    var most = 1 << 20;
+    for (final e in def.cost.entries) {
+      if (e.value > 0) {
+        most = math.min(most, ((town.resources[e.key] ?? 0) / e.value).floor());
+      }
+    }
+    if (def.goldCost > 0) {
+      most = math.min(most, (state.gold / def.goldCost).floor());
+    }
+    return math.max(0, most);
+  }
+
+  /// Building time of one ship in milliseconds.
+  int shipBuildDuration(Town town, String shipId) {
+    final def = content.ship(shipId);
+    final factor = _buildingEffect(town, 'shipyard', BuildingEffects.shipbuildTime, fallback: 1);
+    return math.max(1000, (def.buildSeconds * factor * 1000 / state.speed).round());
   }
 
   /// Raids heading for the player's towns.
@@ -642,6 +1039,15 @@ class Game {
           level: order.count,
         ));
       }
+      for (final order in town.shipQueue) {
+        events.add(UpcomingEvent(
+          time: order.endAt,
+          kind: UpcomingKind.shipsDone,
+          townId: town.id,
+          subject: order.unitId,
+          level: order.count,
+        ));
+      }
       final cap = storageCap(town);
       int? fullAt;
       String fullResource = '';
@@ -666,20 +1072,29 @@ class Game {
       }
     }
     for (final m in state.movements) {
+      if (m.kind == MovementKind.returning && m.units.isEmpty) {
+        // Empty ships sailing home are not worth a notification.
+        continue;
+      }
       final kind = switch (m.kind) {
         MovementKind.raid || MovementKind.scout || MovementKind.settle => UpcomingKind.troopsArrive,
         MovementKind.returning => UpcomingKind.troopsHome,
         MovementKind.barbarianRaid => UpcomingKind.attackIncoming,
         MovementKind.barbarianReturn => null,
+        MovementKind.expedition => UpcomingKind.expeditionArrive,
+        MovementKind.transport => UpcomingKind.goodsArrive,
       };
       if (kind == null) {
         continue;
       }
       final townId = switch (m.kind) {
-        MovementKind.raid || MovementKind.scout || MovementKind.settle => m.fromId,
+        MovementKind.raid || MovementKind.scout || MovementKind.settle || MovementKind.expedition => m.fromId,
         _ => m.toId,
       };
-      final subject = kind == UpcomingKind.troopsHome ? m.fromId : (kind == UpcomingKind.attackIncoming ? m.fromId : m.toId);
+      final subject = switch (kind) {
+        UpcomingKind.troopsHome || UpcomingKind.attackIncoming || UpcomingKind.goodsArrive => m.fromId,
+        _ => m.toId,
+      };
       events.add(UpcomingEvent(time: m.arriveAt, kind: kind, townId: townId, subject: subject));
     }
     events.sort((a, b) => a.time.compareTo(b.time));
@@ -734,7 +1149,149 @@ class Game {
         return const CommandResult.ok();
       case DebugGrantCommand(:final townId, :final resources, :final gold, :final research):
         return _grant(townId, resources, gold, research);
+      case BuildShipsCommand(:final townId, :final shipId, :final count):
+        return _buildShips(townId, shipId, count);
+      case ExploreCommand(:final townId, :final x, :final y):
+        return _explore(townId, x, y);
+      case SendGoodsCommand(:final townId, :final toTownId, :final goods):
+        return _sendGoods(townId, toTownId, goods);
+      case DebugRevealCommand():
+        final bits = state.revealed;
+        if (bits != null) {
+          bits.fillRange(0, bits.length, 0xFF);
+          state.revealCount++;
+        }
+        return const CommandResult.ok();
     }
+  }
+
+  CommandResult _buildShips(String townId, String shipId, int count) {
+    final town = state.towns[townId];
+    if (town == null) {
+      return const CommandResult.fail(CommandError.unknownTown);
+    }
+    final error = checkBuildShips(town, shipId, count);
+    if (error != null) {
+      return CommandResult.fail(error, shipId);
+    }
+    final def = content.ship(shipId);
+    _pay(town, {for (final e in def.cost.entries) e.key: e.value * count});
+    state.gold -= def.goldCost * count;
+    final start = town.shipQueue.isEmpty ? state.lastTime : math.max(state.lastTime, town.shipQueue.last.endAt);
+    town.shipQueue.add(RecruitOrder(
+      unitId: shipId,
+      count: count,
+      startAt: start,
+      perUnitMs: shipBuildDuration(town, shipId),
+    ));
+    return const CommandResult.ok();
+  }
+
+  /// Takes [count] ships of [shipId] out of a port.
+  void _takeShips(Town port, String shipId, int count) {
+    final left = (port.ships[shipId] ?? 0) - count;
+    if (left <= 0) {
+      port.ships.remove(shipId);
+    } else {
+      port.ships[shipId] = left;
+    }
+  }
+
+  CommandResult _explore(String townId, int x, int y) {
+    final town = state.towns[townId];
+    if (town == null) {
+      return const CommandResult.fail(CommandError.unknownTown);
+    }
+    final plan = planExpedition(town, x, y);
+    if (!plan.ok) {
+      return CommandResult.fail(plan.error!, plan.error == CommandError.notEnoughShips ? content.explorerShip?.id ?? '' : '');
+    }
+    final portId = plan.portId;
+    if (portId == null) {
+      final scout = scoutAt(town)!;
+      final party = {scout: 1};
+      _takeUnits(town, party);
+      state.movements.add(Movement(
+        id: state.newId('m'),
+        kind: MovementKind.expedition,
+        fromId: town.id,
+        toId: tileId(x, y),
+        units: party,
+        departAt: state.lastTime,
+        arriveAt: state.lastTime + plan.duration,
+      ));
+    } else {
+      final explorer = content.explorerShip!;
+      _takeShips(state.towns[portId]!, explorer.id, 1);
+      state.movements.add(Movement(
+        id: state.newId('m'),
+        kind: MovementKind.expedition,
+        fromId: portId,
+        toId: tileId(x, y),
+        units: {},
+        ships: {explorer.id: 1},
+        departAt: state.lastTime,
+        arriveAt: state.lastTime + plan.duration,
+      ));
+    }
+    return const CommandResult.ok();
+  }
+
+  CommandResult _sendGoods(String fromId, String toId, Map<String, int> goods) {
+    final from = state.towns[fromId];
+    final to = state.towns[toId];
+    if (from == null || to == null) {
+      return const CommandResult.fail(CommandError.unknownTown);
+    }
+    if (from.id == to.id) {
+      return const CommandResult.fail(CommandError.sameTown);
+    }
+    final cargo = {
+      for (final e in goods.entries)
+        if (e.value > 0) e.key: e.value,
+    };
+    if (cargo.isEmpty) {
+      return const CommandResult.fail(CommandError.invalidCount);
+    }
+    for (final e in cargo.entries) {
+      if (!content.townResources.contains(e.key)) {
+        return CommandResult.fail(CommandError.invalidCount, e.key);
+      }
+      if ((from.resources[e.key] ?? 0) + 1e-9 < e.value) {
+        return CommandResult.fail(CommandError.notEnoughResources, e.key);
+      }
+    }
+    final total = cargo.values.fold(0, (a, b) => a + b).toDouble();
+    final plan = routeTo(from, to.id, goods: total);
+    if (!plan.ok) {
+      return CommandResult.fail(plan.error!);
+    }
+    _pay(from, cargo);
+    final ships = _boardShips(plan);
+    state.movements.add(Movement(
+      id: state.newId('m'),
+      kind: MovementKind.transport,
+      fromId: from.id,
+      toId: to.id,
+      units: {},
+      departAt: state.lastTime,
+      arriveAt: state.lastTime + plan.duration,
+      loot: {for (final e in cargo.entries) e.key: e.value.toDouble()},
+      ships: ships,
+      viaId: plan.portId == from.id ? null : plan.portId,
+    ));
+    return const CommandResult.ok();
+  }
+
+  /// Takes the cogs a sea route needs out of its port.
+  Map<String, int> _boardShips(RoutePlan plan) {
+    final portId = plan.portId;
+    final cog = content.transportShip;
+    if (portId == null || cog == null || plan.ships <= 0) {
+      return {};
+    }
+    _takeShips(state.towns[portId]!, cog.id, plan.ships);
+    return {cog.id: plan.ships};
   }
 
   CommandResult _grant(String townId, Map<String, double> resources, double gold, double research) {
@@ -933,8 +1490,8 @@ class Game {
     if (camp == null || camp.razed) {
       return const CommandResult.fail(CommandError.unknownTarget);
     }
-    if (map.region(camp.regionId).island) {
-      return const CommandResult.fail(CommandError.unreachable);
+    if (!isRevealed(camp.x, camp.y)) {
+      return const CommandResult.fail(CommandError.unexplored);
     }
     final army = {
       for (final e in units.entries)
@@ -957,6 +1514,10 @@ class Game {
     if (mission == Mission.scout && army.keys.any((id) => !content.unit(id).isScout)) {
       return const CommandResult.fail(CommandError.scoutsOnly);
     }
+    final plan = routeTo(town, camp.id, units: army);
+    if (!plan.ok) {
+      return CommandResult.fail(plan.error!);
+    }
     _takeUnits(town, army);
     state.movements.add(Movement(
       id: state.newId('m'),
@@ -965,7 +1526,9 @@ class Game {
       toId: camp.id,
       units: army,
       departAt: state.lastTime,
-      arriveAt: state.lastTime + travelTime(town, camp, army),
+      arriveAt: state.lastTime + plan.duration,
+      ships: _boardShips(plan),
+      viaId: plan.portId == town.id ? null : plan.portId,
     ));
     return const CommandResult.ok();
   }
@@ -987,8 +1550,8 @@ class Game {
     if (site == null) {
       return const CommandResult.fail(CommandError.unknownTarget);
     }
-    if (map.region(site.regionId).island) {
-      return const CommandResult.fail(CommandError.unreachable);
+    if (!isRevealed(site.x, site.y)) {
+      return const CommandResult.fail(CommandError.unexplored);
     }
     if (site.outpostOnly) {
       return const CommandResult.fail(CommandError.notHere);
@@ -1025,6 +1588,10 @@ class Game {
     if (state.gold + 1e-9 < balance.foundTownGold) {
       return const CommandResult.fail(CommandError.notEnoughGold);
     }
+    final plan = routeTo(town, site.id, units: army);
+    if (!plan.ok) {
+      return CommandResult.fail(plan.error!);
+    }
     state.gold -= balance.foundTownGold;
     _takeUnits(town, army);
     state.movements.add(Movement(
@@ -1034,7 +1601,9 @@ class Game {
       toId: site.id,
       units: army,
       departAt: state.lastTime,
-      arriveAt: state.lastTime + travelTimeTo(town, site.x, site.y, army),
+      arriveAt: state.lastTime + plan.duration,
+      ships: _boardShips(plan),
+      viaId: plan.portId == town.id ? null : plan.portId,
     ));
     return const CommandResult.ok();
   }
@@ -1045,7 +1614,10 @@ class Game {
       return const CommandResult.fail(CommandError.unknownMovement);
     }
     final m = state.movements[index];
-    if (m.kind != MovementKind.raid && m.kind != MovementKind.scout && m.kind != MovementKind.settle) {
+    if (m.kind != MovementKind.raid &&
+        m.kind != MovementKind.scout &&
+        m.kind != MovementKind.settle &&
+        m.kind != MovementKind.expedition) {
       return const CommandResult.fail(CommandError.recallTooLate);
     }
     final elapsed = state.lastTime - m.departAt;
@@ -1063,6 +1635,8 @@ class Game {
       units: m.units,
       departAt: state.lastTime,
       arriveAt: state.lastTime + math.max(1, elapsed),
+      ships: m.ships,
+      viaId: m.viaId,
     );
     return const CommandResult.ok();
   }
@@ -1145,7 +1719,77 @@ class Game {
         _barbariansHome(m, time);
       case MovementKind.settle:
         _resolveSettle(m, time);
+      case MovementKind.expedition:
+        _resolveExpedition(m, time);
+      case MovementKind.transport:
+        _deliverGoods(m, time);
     }
+  }
+
+  void _resolveExpedition(Movement m, int time) {
+    final target = parseTileId(m.toId);
+    final from = state.towns[m.fromId];
+    if (target == null || from == null) {
+      _sendHome(m, time, m.units, {});
+      return;
+    }
+    final hidden = [
+      for (final r in map.regions)
+        if (r.island && !isRevealed(r.x, r.y)) r,
+    ];
+    var revealed = 0;
+    if (m.ships.isNotEmpty) {
+      final explorer = content.ship(m.ships.keys.first);
+      final harbor = map.harborOf(from.x, from.y);
+      final landing = map.landingOf(target.$1, target.$2);
+      final path = harbor == null || landing == null ? null : map.seaPath(harbor, landing);
+      if (path != null) {
+        for (var i = 0; i < path.tiles.length; i += 2) {
+          revealed += _reveal(path.tiles[i].$1, path.tiles[i].$2, explorer.revealRadius);
+        }
+        revealed += _reveal(path.tiles.last.$1, path.tiles.last.$2, explorer.revealRadius);
+      }
+      revealed += _reveal(target.$1, target.$2, explorer.revealRadius);
+    } else {
+      final radius = balance.revealScoutRadius;
+      final steps = WorldMap.distance(from.x, from.y, target.$1, target.$2).ceil();
+      for (var i = 0; i <= steps; i += 2) {
+        final f = steps == 0 ? 1.0 : i / steps;
+        revealed += _reveal(
+          (from.x + (target.$1 - from.x) * f).round(),
+          (from.y + (target.$2 - from.y) * f).round(),
+          radius,
+        );
+      }
+      revealed += _reveal(target.$1, target.$2, radius);
+    }
+    _addReport(Report(
+      id: state.newId('r'),
+      kind: ReportKind.expedition,
+      time: time,
+      attackerId: m.fromId,
+      defenderId: m.toId,
+      attackerWon: true,
+      attackerUnits: m.units,
+      revealed: revealed,
+      discovered: [
+        for (final r in hidden)
+          if (isRevealed(r.x, r.y)) r.id,
+      ],
+    ));
+    _sendHome(m, time, m.units, {});
+  }
+
+  void _deliverGoods(Movement m, int time) {
+    final town = state.towns[m.toId];
+    if (town != null) {
+      final cap = storageCap(town);
+      for (final e in m.loot.entries) {
+        final current = town.resources[e.key] ?? 0;
+        town.resources[e.key] = current >= cap ? current : math.min(cap, current + e.value);
+      }
+    }
+    _sendHome(m, time, {}, {});
   }
 
   void _resolveSettle(Movement m, int time) {
@@ -1183,6 +1827,7 @@ class Game {
       buildings: Map.of(balance.foundTownBuildings),
     );
     state.towns[town.id] = town;
+    _reveal(town.x, town.y, balance.revealTownRadius);
     _addReport(Report(
       id: state.newId('r'),
       kind: ReportKind.settle,
@@ -1200,6 +1845,12 @@ class Game {
 
   void _troopsHome(Movement m) {
     final town = state.towns[m.toId];
+    final port = state.towns[m.shipsHome] ?? town;
+    if (port != null) {
+      for (final e in m.ships.entries) {
+        port.ships[e.key] = (port.ships[e.key] ?? 0) + e.value;
+      }
+    }
     if (town == null) {
       return;
     }
@@ -1225,7 +1876,7 @@ class Game {
   }
 
   void _sendHome(Movement m, int time, Map<String, int> survivors, Map<String, double> loot) {
-    if (survivors.isEmpty) {
+    if (survivors.isEmpty && m.ships.isEmpty) {
       return;
     }
     state.movements.add(Movement(
@@ -1237,6 +1888,8 @@ class Game {
       departAt: time,
       arriveAt: time + math.max(1, m.arriveAt - m.departAt),
       loot: loot,
+      ships: m.ships,
+      viaId: m.viaId,
     ));
   }
 
@@ -1303,6 +1956,9 @@ class Game {
       final take = math.min(remaining, e.value);
       losses[e.key] = take;
       remaining -= take;
+    }
+    if (result.success) {
+      _reveal(camp.x, camp.y, balance.revealScoutRadius);
     }
     _addReport(Report(
       id: state.newId('r'),
@@ -1403,9 +2059,10 @@ class Game {
       final rng = _rng();
       final town = towns[rng.nextInt(towns.length)];
       state.rngState = rng.state;
+      final home = map.landmassOfRegion(town.regionId);
       final camps = [
         for (final c in state.camps.values)
-          if (!c.razed && !map.region(c.regionId).island) c,
+          if (!c.razed && map.landmassOfRegion(c.regionId) == home) c,
       ]..sort((a, b) {
           final da = WorldMap.distance(a.x, a.y, town.x, town.y);
           final db = WorldMap.distance(b.x, b.y, town.x, town.y);

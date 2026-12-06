@@ -218,7 +218,7 @@
   },
   "renameTown": "Rename town",
   "townName": "Town name",
-  "happinessBreakdown": "Base {base} · Population {population} · Buildings {buildings} · Research {research} · Corruption {corruption}",
+  "happinessBreakdown": "Base {base} · Population {population} · Buildings {buildings} · Tavern {tavern} · Research {research} · Corruption {corruption}",
   "@happinessBreakdown": {
     "placeholders": {
       "base": {
@@ -228,6 +228,9 @@
         "type": "String"
       },
       "buildings": {
+        "type": "String"
+      },
+      "tavern": {
         "type": "String"
       },
       "research": {
@@ -269,7 +272,6 @@
   },
   "scoutAction": "Scout",
   "raidAction": "Raid",
-  "islandUnreachable": "Islands can only be reached by ship. Ships come in the next update.",
   "yourTown": "Your town",
   "freeTownSite": "Free town site",
   "outpostSite": "Outpost site",
@@ -661,7 +663,7 @@
   "errUnknownUnit": "Unknown unit.",
   "errInvalidCount": "Choose a number above zero.",
   "errUnknownTarget": "That target no longer exists.",
-  "errUnreachable": "That target can only be reached by ship.",
+  "errUnreachable": "No route leads there.",
   "errNoUnits": "Choose some troops first.",
   "errNotEnoughUnits": "Not enough troops at home.",
   "errScoutsOnly": "Only scouts can go scouting.",
@@ -919,5 +921,265 @@
         "type": "String"
       }
     }
-  }
+  },
+  "errUnexplored": "That place is still in the fog. Send an expedition there first.",
+  "errNoPort": "None of your towns on this coast has a port yet.",
+  "errNotEnoughShips": "Not enough ships in port.",
+  "errUnknownShip": "Unknown ship.",
+  "errSameTown": "Choose another town.",
+  "tavernNoWine": "The tavern has no wine to pour. Wine comes from vineyards on islands; send it here by cog.",
+  "effectTavern": "+{happiness} happiness while it pours {wine} wine per hour",
+  "@effectTavern": {
+    "placeholders": {
+      "happiness": {
+        "type": "String"
+      },
+      "wine": {
+        "type": "String"
+      }
+    }
+  },
+  "effectShipyard": "Ships are built {percent}% faster",
+  "@effectShipyard": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "effectPort": "Ships can sail from this town",
+  "placeUncharted": "Uncharted waters",
+  "placeTile": "Tile {x}, {y}",
+  "@placeTile": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      },
+      "y": {
+        "type": "String"
+      }
+    }
+  },
+  "islandInfo": "{size} island · {luxury}",
+  "@islandInfo": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "luxury": {
+        "type": "String"
+      }
+    }
+  },
+  "islandSmall": "Small",
+  "islandMedium": "Medium",
+  "islandLarge": "Large",
+  "bySeaHint": "Across the sea: troops and settlers march to a port and sail in cogs.",
+  "routeBySea": "Sails from {port} in {ships} cogs",
+  "@routeBySea": {
+    "placeholders": {
+      "port": {
+        "type": "String"
+      },
+      "ships": {
+        "type": "String"
+      }
+    }
+  },
+  "routeNeedsShips": "Needs {ships} cogs in a port on this coast.",
+  "@routeNeedsShips": {
+    "placeholders": {
+      "ships": {
+        "type": "String"
+      }
+    }
+  },
+  "travelFor": "{time} for spearmen",
+  "@travelFor": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "movementExpedition": "Expedition to {target}",
+  "@movementExpedition": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "movementTransport": "Goods for {town}",
+  "@movementTransport": {
+    "placeholders": {
+      "town": {
+        "type": "String"
+      }
+    }
+  },
+  "movementShipsHome": "Ships sailing home to {town}",
+  "@movementShipsHome": {
+    "placeholders": {
+      "town": {
+        "type": "String"
+      }
+    }
+  },
+  "reportExpedition": "Expedition charted {tiles} tiles",
+  "@reportExpedition": {
+    "placeholders": {
+      "tiles": {
+        "type": "String"
+      }
+    }
+  },
+  "reportIslands": "Islands discovered: {count}",
+  "@reportIslands": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "reportNoIslands": "No new islands this time.",
+  "notifShipsDone": "{count} × {ship} ready in {town}.",
+  "@notifShipsDone": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "ship": {
+        "type": "String"
+      },
+      "town": {
+        "type": "String"
+      }
+    }
+  },
+  "notifExpedition": "Your expedition has reached {target}.",
+  "@notifExpedition": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "notifGoods": "Goods have arrived in {town}.",
+  "@notifGoods": {
+    "placeholders": {
+      "town": {
+        "type": "String"
+      }
+    }
+  },
+  "unchartedTitle": "Uncharted",
+  "unchartedBody": "Nobody has been here yet. A scout charts land you can walk to; an explorer charts the sea and the islands.",
+  "expeditionByScout": "A scout goes on foot · {time}",
+  "@expeditionByScout": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "expeditionByShip": "An explorer sails from {port} · {time}",
+  "@expeditionByShip": {
+    "placeholders": {
+      "port": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "sendExpedition": "Send expedition",
+  "fleet": "Fleet",
+  "shipsInPort": "In port: {ships}",
+  "@shipsInPort": {
+    "placeholders": {
+      "ships": {
+        "type": "String"
+      }
+    }
+  },
+  "noShips": "No ships in port.",
+  "shipyardNeeded": "Build a port and a shipyard in a coastal town to build ships.",
+  "shipStats": "Speed {speed} min/tile · {slots} troop places · {cargo} cargo",
+  "@shipStats": {
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      },
+      "slots": {
+        "type": "String"
+      },
+      "cargo": {
+        "type": "String"
+      }
+    }
+  },
+  "buildShipsCount": "Build {count}",
+  "@buildShipsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "shipsBuilding": "Shipyard: {done} of {total} {ship} · next in {time}",
+  "@shipsBuilding": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "ship": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "shipsAtSea": "At sea: {ships}",
+  "@shipsAtSea": {
+    "placeholders": {
+      "ships": {
+        "type": "String"
+      }
+    }
+  },
+  "goldCost": "{gold} gold",
+  "@goldCost": {
+    "placeholders": {
+      "gold": {
+        "type": "String"
+      }
+    }
+  },
+  "sendGoods": "Send goods",
+  "sendGoodsTo": "Send goods to {town}",
+  "@sendGoodsTo": {
+    "placeholders": {
+      "town": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseTown": "Choose a town",
+  "chooseGoods": "Choose goods",
+  "noOtherTowns": "Found a second town to move goods between towns.",
+  "goodsByLand": "A caravan goes overland · {time}",
+  "@goodsByLand": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "devReveal": "Lift the fog"
 }

@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'json.dart';
 
 Map<String, int> _ints(JsonReader r, String key) => r.intMap(key);
@@ -92,9 +95,14 @@ class Town {
     List<BuildOrder>? buildQueue,
     List<RecruitOrder>? recruitQueue,
     Map<String, int>? units,
+    Map<String, int>? ships,
+    List<RecruitOrder>? shipQueue,
     this.growthPerHour = 0,
     Map<String, double>? productionPerHour,
+    this.wineServed = false,
   })  : workers = workers ?? {},
+        ships = ships ?? {},
+        shipQueue = shipQueue ?? [],
         resources = resources ?? {},
         buildings = buildings ?? {},
         buildQueue = buildQueue ?? [],
@@ -117,8 +125,11 @@ class Town {
         buildQueue: [for (final o in r.objects('buildQueue')) BuildOrder.fromJson(o)],
         recruitQueue: [for (final o in r.objects('recruitQueue')) RecruitOrder.fromJson(o)],
         units: _ints(r, 'units'),
+        ships: _ints(r, 'ships'),
+        shipQueue: r.has('shipQueue') ? [for (final o in r.objects('shipQueue')) RecruitOrder.fromJson(o)] : null,
         growthPerHour: r.optNumber('growthPerHour', 0),
         productionPerHour: _doubles(r, 'productionPerHour'),
+        wineServed: r.optBool('wineServed', false),
       );
 
   final String id;
@@ -142,9 +153,18 @@ class Town {
   /// Units at home.
   final Map<String, int> units;
 
+  /// Ships in port (SEA-02).
+  final Map<String, int> ships;
+
+  /// Ships being built; the order's unit id is the ship id.
+  final List<RecruitOrder> shipQueue;
+
   /// Rates recomputed at every simulation boundary (already scaled by world speed).
   double growthPerHour;
   final Map<String, double> productionPerHour;
+
+  /// Whether the tavern had wine to pour at the last boundary (ECO-03).
+  bool wineServed;
 
   int level(String buildingId) => buildings[buildingId] ?? 0;
 
@@ -168,7 +188,10 @@ class Town {
         'buildQueue': [for (final o in buildQueue) o.toJson()],
         'recruitQueue': [for (final o in recruitQueue) o.toJson()],
         'units': numbersToJson(units),
+        if (ships.isNotEmpty) 'ships': numbersToJson(ships),
+        if (shipQueue.isNotEmpty) 'shipQueue': [for (final o in shipQueue) o.toJson()],
         'growthPerHour': growthPerHour,
+        if (wineServed) 'wineServed': true,
         'productionPerHour': {for (final e in productionPerHour.entries) e.key: e.value},
       };
 }
@@ -275,6 +298,12 @@ enum MovementKind {
 
   /// Settlers on the way to found a town on a free site.
   settle,
+
+  /// An explorer charting the sea on the way to a tile (SEA-03).
+  expedition,
+
+  /// Goods on the way to another of the player's towns.
+  transport,
 }
 
 /// Troops travelling between two places.
@@ -288,7 +317,10 @@ class Movement {
     required this.departAt,
     required this.arriveAt,
     Map<String, double>? loot,
-  }) : loot = loot ?? {};
+    Map<String, int>? ships,
+    this.viaId,
+  })  : loot = loot ?? {},
+        ships = ships ?? {};
 
   factory Movement.fromJson(JsonReader r) => Movement(
         id: r.string('id'),
@@ -299,6 +331,8 @@ class Movement {
         departAt: r.integer('depart'),
         arriveAt: r.integer('arrive'),
         loot: _doubles(r, 'loot'),
+        ships: _ints(r, 'ships'),
+        viaId: r.optString('via'),
       );
 
   final String id;
@@ -308,7 +342,20 @@ class Movement {
   final Map<String, int> units;
   final int departAt;
   final int arriveAt;
+
+  /// Loot coming home, or goods being transported.
   final Map<String, double> loot;
+
+  /// Ships carrying the troops or goods.
+  final Map<String, int> ships;
+
+  /// The port town whose ships sail, when it is not the town the troops come from.
+  final String? viaId;
+
+  /// The town the ships go back to.
+  String get shipsHome => viaId ?? toId;
+
+  bool get bySea => ships.isNotEmpty;
 
   bool get isIncomingAttack => kind == MovementKind.barbarianRaid;
 
@@ -316,7 +363,9 @@ class Movement {
       kind == MovementKind.raid ||
       kind == MovementKind.scout ||
       kind == MovementKind.returning ||
-      kind == MovementKind.settle;
+      kind == MovementKind.settle ||
+      kind == MovementKind.expedition ||
+      kind == MovementKind.transport;
 
   Map<String, Object?> toJson() => {
         'id': id,
@@ -327,7 +376,26 @@ class Movement {
         'depart': departAt,
         'arrive': arriveAt,
         if (loot.isNotEmpty) 'loot': {for (final e in loot.entries) e.key: e.value},
+        if (ships.isNotEmpty) 'ships': numbersToJson(ships),
+        if (viaId != null) 'via': viaId,
       };
+}
+
+/// Places that are not a camp, site or town (expedition targets) are written as "@x,y".
+String tileId(int x, int y) => '@$x,$y';
+
+/// The tile of an id written by [tileId], or null.
+(int, int)? parseTileId(String id) {
+  if (!id.startsWith('@')) {
+    return null;
+  }
+  final parts = id.substring(1).split(',');
+  if (parts.length != 2) {
+    return null;
+  }
+  final x = int.tryParse(parts[0]);
+  final y = int.tryParse(parts[1]);
+  return x == null || y == null ? null : (x, y);
 }
 
 /// Kinds of battle report.
@@ -343,6 +411,9 @@ enum ReportKind {
 
   /// Settlers arrived at a town site (attackerWon: the town was founded).
   settle,
+
+  /// An explorer came back from charting the sea.
+  expedition,
 }
 
 /// A battle or scouting report (MIL-03).
@@ -365,7 +436,10 @@ class Report {
     this.scoutedStock,
     this.scoutedTroops,
     this.read = false,
-  })  : attackerUnits = attackerUnits ?? {},
+    this.revealed = 0,
+    List<String>? discovered,
+  })  : discovered = discovered ?? const [],
+        attackerUnits = attackerUnits ?? {},
         attackerLosses = attackerLosses ?? {},
         defenderUnits = defenderUnits ?? {},
         defenderLosses = defenderLosses ?? {},
@@ -389,6 +463,8 @@ class Report {
         scoutedStock: r.has('scoutedStock') ? _doubles(r, 'scoutedStock') : null,
         scoutedTroops: r.has('scoutedTroops') ? _ints(r, 'scoutedTroops') : null,
         read: r.optBool('read', false),
+        revealed: r.optInt('revealed', 0),
+        discovered: r.has('discovered') ? [for (final v in r.list('discovered')) v as String] : null,
       );
 
   final String id;
@@ -413,6 +489,12 @@ class Report {
   final Map<String, int>? scoutedTroops;
   bool read;
 
+  /// Tiles an expedition charted for the first time.
+  final int revealed;
+
+  /// Islands (region ids) seen for the first time on this expedition.
+  final List<String> discovered;
+
   Map<String, Object?> toJson() => {
         'id': id,
         'kind': kind.name,
@@ -431,6 +513,8 @@ class Report {
         if (scoutedStock != null) 'scoutedStock': {for (final e in scoutedStock!.entries) e.key: e.value},
         if (scoutedTroops != null) 'scoutedTroops': numbersToJson(scoutedTroops!),
         if (read) 'read': true,
+        if (revealed != 0) 'revealed': revealed,
+        if (discovered.isNotEmpty) 'discovered': discovered,
       };
 }
 
@@ -461,6 +545,8 @@ class WorldState {
     this.protectionEndsAt = 0,
     this.nextBarbarianRaidAt = 0,
     this.capitalId = '',
+    this.revealed,
+    this.revealCount = 0,
   })  : technologies = technologies ?? {},
         towns = towns ?? {},
         sites = sites ?? {},
@@ -495,6 +581,8 @@ class WorldState {
       protectionEndsAt: r.integer('protectionEndsAt'),
       nextBarbarianRaidAt: r.integer('nextBarbarianRaidAt'),
       capitalId: r.optString('capital') ?? (r.objects('towns').isEmpty ? '' : r.objects('towns').first.string('id')),
+      revealed: r.has('revealed') ? base64Decode(r.string('revealed')) : null,
+      revealCount: r.optInt('revealCount', 0),
     );
   }
 
@@ -535,6 +623,12 @@ class WorldState {
   /// The first town; only it may build the palace.
   String capitalId;
 
+  /// One bit per map tile: charted or still in the fog (MAP-06).
+  Uint8List? revealed;
+
+  /// Grows whenever more of the map is charted, so maps know to redraw.
+  int revealCount;
+
   /// Returns a fresh id with [prefix], such as `t3` or `m12`.
   String newId(String prefix) => '$prefix${nextId++}';
 
@@ -563,6 +657,8 @@ class WorldState {
         'protectionEndsAt': protectionEndsAt,
         'nextBarbarianRaidAt': nextBarbarianRaidAt,
         'capital': capitalId,
+        if (revealed != null) 'revealed': base64Encode(revealed!),
+        'revealCount': revealCount,
       };
 
   /// A deep copy.

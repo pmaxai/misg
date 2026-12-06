@@ -296,8 +296,12 @@ class GameController extends ChangeNotifier with WidgetsBindingObserver {
 
   static NotifyCategory categoryOf(UpcomingKind kind) => switch (kind) {
         UpcomingKind.buildingDone => NotifyCategory.buildings,
-        UpcomingKind.unitsDone => NotifyCategory.units,
-        UpcomingKind.troopsArrive || UpcomingKind.troopsHome => NotifyCategory.troops,
+        UpcomingKind.unitsDone || UpcomingKind.shipsDone => NotifyCategory.units,
+        UpcomingKind.troopsArrive ||
+        UpcomingKind.troopsHome ||
+        UpcomingKind.expeditionArrive ||
+        UpcomingKind.goodsArrive =>
+          NotifyCategory.troops,
         UpcomingKind.attackIncoming => NotifyCategory.attacks,
         UpcomingKind.storageAlmostFull => NotifyCategory.storage,
       };

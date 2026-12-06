@@ -43,6 +43,11 @@ String errorText(AppLocalizations l, CommandError error) => switch (error) {
       CommandError.notHere => l.errNotHere,
       CommandError.wrongMission => l.errWrongMission,
       CommandError.siteTaken => l.errSiteTaken,
+      CommandError.unexplored => l.errUnexplored,
+      CommandError.noPort => l.errNoPort,
+      CommandError.notEnoughShips => l.errNotEnoughShips,
+      CommandError.unknownShip => l.errUnknownShip,
+      CommandError.sameTown => l.errSameTown,
     };
 
 /// Shows a refused command as a short message. Returns whether it worked.
@@ -152,6 +157,7 @@ class CountPicker extends StatelessWidget {
     required this.max,
     required this.onChanged,
     this.min = 0,
+    this.step = 1,
     this.label,
   });
 
@@ -159,6 +165,9 @@ class CountPicker extends StatelessWidget {
   final int min;
   final int max;
   final ValueChanged<int> onChanged;
+
+  /// How much one tap on minus or plus changes the value.
+  final int step;
   final String? label;
 
   @override
@@ -169,17 +178,20 @@ class CountPicker extends StatelessWidget {
         IconButton(
           visualDensity: VisualDensity.compact,
           tooltip: '−',
-          onPressed: value > min ? () => onChanged(value - 1) : null,
+          onPressed: value > min ? () => onChanged((value - step).clamp(min, max).toInt()) : null,
           icon: const Icon(Icons.remove_circle_outline),
         ),
         SizedBox(
-          width: 40,
-          child: Text('$value', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
+          width: step > 1 ? 52 : 40,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('$value', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
+          ),
         ),
         IconButton(
           visualDensity: VisualDensity.compact,
           tooltip: '+',
-          onPressed: value < max ? () => onChanged(value + 1) : null,
+          onPressed: value < max ? () => onChanged((value + step).clamp(min, max).toInt()) : null,
           icon: const Icon(Icons.add_circle_outline),
         ),
         TextButton(

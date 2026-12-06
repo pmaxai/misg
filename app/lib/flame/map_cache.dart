@@ -6,7 +6,8 @@ import '../game/art.dart';
 import 'iso.dart';
 
 /// Pre-rendered terrain: an overview image for far zoom levels and one
-/// recorded picture per 16 x 16 chunk for close ones (NFR-02).
+/// recorded picture per 16 x 16 chunk for close ones (NFR-02). Uncharted
+/// tiles are drawn as fog (MAP-06); [sync] redraws when more is charted.
 class MapRenderCache {
   MapRenderCache(this.map, this.art)
       : chunksX = (map.width + chunk - 1) ~/ chunk,
@@ -23,6 +24,23 @@ class MapRenderCache {
   final Map<int, ui.Picture> _chunks = {};
   final List<int> _recent = [];
   ui.Image? _overview;
+  bool Function(int x, int y) _charted = _all;
+  int _fogVersion = -1;
+
+  static bool _all(int x, int y) => true;
+
+  /// Takes the fog from [view]; drops cached pictures when it changed.
+  void sync(Game view) {
+    if (view.state.revealCount == _fogVersion) {
+      return;
+    }
+    _fogVersion = view.state.revealCount;
+    _charted = view.isRevealed;
+    _clear();
+  }
+
+  /// Whether tile (x, y) is drawn as charted.
+  bool charted(int x, int y) => _charted(x, y);
 
   /// World rectangle covering every tile.
   late final ui.Rect worldBounds = ui.Rect.fromLTRB(
@@ -38,6 +56,8 @@ class MapRenderCache {
 
   ui.Color get deepSea => art.color('terrain.deepSea');
 
+  late final ui.Paint _fog = ui.Paint()..color = art.color('map.fog');
+
   /// Terrain types drawn on top of the deep-sea background.
   static const List<Terrain> _layers = [
     Terrain.sea,
@@ -50,8 +70,13 @@ class MapRenderCache {
 
   void _drawTiles(ui.Canvas canvas, int x0, int y0, int x1, int y1) {
     final paths = {for (final t in _layers) t: ui.Path()};
+    final fog = ui.Path();
     for (var y = y0; y <= y1; y++) {
       for (var x = x0; x <= x1; x++) {
+        if (!_charted(x, y)) {
+          addDiamond(fog, isoCenter(x, y), w: tileW + 1, h: tileH + 1);
+          continue;
+        }
         final terrain = map.terrainAt(x, y);
         final path = paths[terrain];
         if (path != null) {
@@ -63,6 +88,7 @@ class MapRenderCache {
     for (final t in _layers) {
       canvas.drawPath(paths[t]!, _paints[t]!);
     }
+    canvas.drawPath(fog, _fog);
   }
 
   /// The whole map at 1/8 scale, built once.
@@ -125,7 +151,7 @@ class MapRenderCache {
     return picture;
   }
 
-  void dispose() {
+  void _clear() {
     for (final p in _chunks.values) {
       p.dispose();
     }
@@ -134,4 +160,6 @@ class MapRenderCache {
     _overview?.dispose();
     _overview = null;
   }
+
+  void dispose() => _clear();
 }

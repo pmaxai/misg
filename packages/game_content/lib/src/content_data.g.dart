@@ -2,7 +2,7 @@
 // Do not edit by hand: change the JSON files and run the script again.
 
 /// Short hash of all content files. Saves record it to spot content changes.
-const String contentVersion = '351b747f62df';
+const String contentVersion = 'f5f6196df11e';
 
 /// Raw JSON text of every content file, keyed by file name without extension.
 const Map<String, String> contentFiles = <String, String>{
@@ -63,7 +63,13 @@ const Map<String, String> contentFiles = <String, String>{
     2,
     4,
     8
-  ]
+  ],
+  "exploration": {
+    "capitalRadius": 18,
+    "townRadius": 8,
+    "scoutRadius": 4
+  },
+  "landTransportMinutesPerTile": 15
 }
 ''',
   'barbarians': r'''
@@ -356,6 +362,111 @@ const Map<String, String> contentFiles = <String, String>{
           "perLevel": 0.08
         }
       }
+    },
+    {
+      "id": "port",
+      "name": {
+        "en": "Port"
+      },
+      "description": {
+        "en": "Coastal towns only. Ships load and unload here; every trip by sea starts at a port."
+      },
+      "slot": 8,
+      "placement": "coastal",
+      "maxLevel": 20,
+      "cost": {
+        "base": {
+          "wood": 220,
+          "stone": 120
+        },
+        "factor": 1.3
+      },
+      "time": {
+        "baseSeconds": 600,
+        "factor": 1.24
+      },
+      "requires": {
+        "buildings": {
+          "town_hall": 2
+        }
+      },
+      "effects": {}
+    },
+    {
+      "id": "shipyard",
+      "name": {
+        "en": "Shipyard"
+      },
+      "description": {
+        "en": "Coastal towns only. Builds explorers and cogs. Higher levels build faster."
+      },
+      "slot": 9,
+      "placement": "coastal",
+      "maxLevel": 20,
+      "cost": {
+        "base": {
+          "wood": 400,
+          "stone": 150,
+          "iron": 100
+        },
+        "factor": 1.3
+      },
+      "time": {
+        "baseSeconds": 900,
+        "factor": 1.25
+      },
+      "requires": {
+        "buildings": {
+          "port": 1
+        },
+        "research": [
+          "shipbuilding"
+        ]
+      },
+      "effects": {
+        "shipbuildTime": {
+          "base": 1.0,
+          "perLevel": -0.03
+        }
+      }
+    },
+    {
+      "id": "tavern",
+      "name": {
+        "en": "Tavern"
+      },
+      "description": {
+        "en": "Serves wine. While there is wine in town, each level adds happiness; each level also pours more wine per hour."
+      },
+      "slot": 10,
+      "placement": "any",
+      "maxLevel": 20,
+      "cost": {
+        "base": {
+          "wood": 180,
+          "stone": 120
+        },
+        "factor": 1.3
+      },
+      "time": {
+        "baseSeconds": 600,
+        "factor": 1.25
+      },
+      "requires": {
+        "buildings": {
+          "town_hall": 3
+        }
+      },
+      "effects": {
+        "tavernHappiness": {
+          "base": 0,
+          "perLevel": 12
+        },
+        "winePerHour": {
+          "base": 0,
+          "perLevel": 2
+        }
+      }
     }
   ]
 }
@@ -546,6 +657,53 @@ const Map<String, String> contentFiles = <String, String>{
       "effects": {
         "wallBonus": 0.25
       }
+    },
+    {
+      "id": "shipbuilding",
+      "branch": "seafaring",
+      "name": {
+        "en": "Shipbuilding"
+      },
+      "description": {
+        "en": "Unlocks the shipyard."
+      },
+      "cost": 50,
+      "requires": [],
+      "effects": {}
+    },
+    {
+      "id": "navigation",
+      "branch": "seafaring",
+      "name": {
+        "en": "Navigation"
+      },
+      "description": {
+        "en": "Ships sail 20% faster."
+      },
+      "cost": 150,
+      "requires": [
+        "shipbuilding"
+      ],
+      "effects": {
+        "shipSpeedBonus": 0.2
+      }
+    },
+    {
+      "id": "colonisation",
+      "branch": "seafaring",
+      "name": {
+        "en": "Colonisation"
+      },
+      "description": {
+        "en": "Allows one more town."
+      },
+      "cost": 320,
+      "requires": [
+        "navigation"
+      ],
+      "effects": {
+        "extraTowns": 1
+      }
     }
   ]
 }
@@ -561,6 +719,63 @@ const Map<String, String> contentFiles = <String, String>{
     {"id": "silver", "name": {"en": "Silver"}, "scope": "town", "luxury": true},
     {"id": "gold", "name": {"en": "Gold"}, "scope": "empire"},
     {"id": "research", "name": {"en": "Research points"}, "scope": "empire"}
+  ]
+}
+''',
+  'ships': r'''
+{
+  "ships": [
+    {
+      "id": "explorer",
+      "name": {
+        "en": "Explorer"
+      },
+      "description": {
+        "en": "Fast ship without cargo. Sails into the unknown and charts the sea and islands it passes."
+      },
+      "speedMinutesPerTile": 4,
+      "troopSlots": 0,
+      "cargo": 0,
+      "cost": {
+        "wood": 300,
+        "iron": 50
+      },
+      "upkeepGoldPerHour": 2,
+      "buildSeconds": 1200,
+      "revealRadius": 6,
+      "requires": {
+        "buildings": {
+          "shipyard": 1
+        }
+      },
+      "goldCost": 80
+    },
+    {
+      "id": "cog",
+      "name": {
+        "en": "Cog"
+      },
+      "description": {
+        "en": "Sturdy cargo ship. Carries 40 troop places (settlers take 20) or 500 goods."
+      },
+      "speedMinutesPerTile": 7,
+      "troopSlots": 40,
+      "cargo": 500,
+      "cost": {
+        "wood": 450,
+        "stone": 50,
+        "iron": 80
+      },
+      "upkeepGoldPerHour": 3,
+      "buildSeconds": 1500,
+      "revealRadius": 2,
+      "requires": {
+        "buildings": {
+          "shipyard": 1
+        }
+      },
+      "goldCost": 120
+    }
   ]
 }
 ''',
