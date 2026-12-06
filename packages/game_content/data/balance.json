@@ -54,5 +54,11 @@
     2,
     4,
     8
-  ]
+  ],
+  "exploration": {
+    "capitalRadius": 18,
+    "townRadius": 8,
+    "scoutRadius": 4
+  },
+  "landTransportMinutesPerTile": 15
 }

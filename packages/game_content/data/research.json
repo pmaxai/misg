@@ -183,6 +183,53 @@
       "effects": {
         "wallBonus": 0.25
       }
+    },
+    {
+      "id": "shipbuilding",
+      "branch": "seafaring",
+      "name": {
+        "en": "Shipbuilding"
+      },
+      "description": {
+        "en": "Unlocks the shipyard."
+      },
+      "cost": 50,
+      "requires": [],
+      "effects": {}
+    },
+    {
+      "id": "navigation",
+      "branch": "seafaring",
+      "name": {
+        "en": "Navigation"
+      },
+      "description": {
+        "en": "Ships sail 20% faster."
+      },
+      "cost": 150,
+      "requires": [
+        "shipbuilding"
+      ],
+      "effects": {
+        "shipSpeedBonus": 0.2
+      }
+    },
+    {
+      "id": "colonisation",
+      "branch": "seafaring",
+      "name": {
+        "en": "Colonisation"
+      },
+      "description": {
+        "en": "Allows one more town."
+      },
+      "cost": 320,
+      "requires": [
+        "navigation"
+      ],
+      "effects": {
+        "extraTowns": 1
+      }
     }
   ]
 }

@@ -86,6 +86,42 @@ void main() {
       expect(rb.scoutedTroops, {'spearman': 2});
       expect(rb.wallLevel, 2);
       expect(rb.read, isTrue);
+
+      final ship = Movement(
+        id: 'm2',
+        kind: MovementKind.transport,
+        fromId: 't1',
+        toId: 't2',
+        units: {},
+        departAt: 1,
+        arriveAt: 2,
+        loot: {'wine': 50},
+        ships: {'cog': 1},
+        viaId: 't3',
+      );
+      final sb = Movement.fromJson(JsonReader(ship.toJson()));
+      expect(sb.ships, {'cog': 1});
+      expect(sb.viaId, 't3');
+      expect(sb.shipsHome, 't3');
+      expect(sb.bySea, isTrue);
+      expect(sb.isPlayers, isTrue);
+      final e = Report(
+        id: 'r2',
+        kind: ReportKind.expedition,
+        time: 4,
+        attackerId: 't1',
+        defenderId: tileId(3, 4),
+        attackerWon: true,
+        revealed: 40,
+        discovered: ['r9'],
+      );
+      final eb = Report.fromJson(JsonReader(e.toJson()));
+      expect(eb.revealed, 40);
+      expect(eb.discovered, ['r9']);
+      expect(parseTileId(eb.defenderId), (3, 4));
+      expect(parseTileId('c1'), isNull);
+      expect(parseTileId('@1'), isNull);
+      expect(parseTileId('@a,2'), isNull);
     });
   });
 
@@ -104,6 +140,10 @@ void main() {
         const RenameTownCommand(10, 't1', 'New'),
         const MarkReportsReadCommand(11),
         const DebugGrantCommand(12, 't1', {'wood': 5}, 3, 4),
+        const BuildShipsCommand(13, 't1', 'cog', 2),
+        const ExploreCommand(14, 't1', 5, 6),
+        const SendGoodsCommand(15, 't1', 't2', {'wine': 50}),
+        const DebugRevealCommand(16),
       ];
       for (final c in commands) {
         final json = jsonEncode(c.toJson());

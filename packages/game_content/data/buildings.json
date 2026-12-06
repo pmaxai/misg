@@ -274,6 +274,111 @@
           "perLevel": 0.08
         }
       }
+    },
+    {
+      "id": "port",
+      "name": {
+        "en": "Port"
+      },
+      "description": {
+        "en": "Coastal towns only. Ships load and unload here; every trip by sea starts at a port."
+      },
+      "slot": 8,
+      "placement": "coastal",
+      "maxLevel": 20,
+      "cost": {
+        "base": {
+          "wood": 220,
+          "stone": 120
+        },
+        "factor": 1.3
+      },
+      "time": {
+        "baseSeconds": 600,
+        "factor": 1.24
+      },
+      "requires": {
+        "buildings": {
+          "town_hall": 2
+        }
+      },
+      "effects": {}
+    },
+    {
+      "id": "shipyard",
+      "name": {
+        "en": "Shipyard"
+      },
+      "description": {
+        "en": "Coastal towns only. Builds explorers and cogs. Higher levels build faster."
+      },
+      "slot": 9,
+      "placement": "coastal",
+      "maxLevel": 20,
+      "cost": {
+        "base": {
+          "wood": 400,
+          "stone": 150,
+          "iron": 100
+        },
+        "factor": 1.3
+      },
+      "time": {
+        "baseSeconds": 900,
+        "factor": 1.25
+      },
+      "requires": {
+        "buildings": {
+          "port": 1
+        },
+        "research": [
+          "shipbuilding"
+        ]
+      },
+      "effects": {
+        "shipbuildTime": {
+          "base": 1.0,
+          "perLevel": -0.03
+        }
+      }
+    },
+    {
+      "id": "tavern",
+      "name": {
+        "en": "Tavern"
+      },
+      "description": {
+        "en": "Serves wine. While there is wine in town, each level adds happiness; each level also pours more wine per hour."
+      },
+      "slot": 10,
+      "placement": "any",
+      "maxLevel": 20,
+      "cost": {
+        "base": {
+          "wood": 180,
+          "stone": 120
+        },
+        "factor": 1.3
+      },
+      "time": {
+        "baseSeconds": 600,
+        "factor": 1.25
+      },
+      "requires": {
+        "buildings": {
+          "town_hall": 3
+        }
+      },
+      "effects": {
+        "tavernHappiness": {
+          "base": 0,
+          "perLevel": 12
+        },
+        "winePerHour": {
+          "base": 0,
+          "perLevel": 2
+        }
+      }
     }
   ]
 }

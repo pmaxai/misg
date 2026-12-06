@@ -85,6 +85,9 @@ abstract final class BuildingEffects {
   static const happiness = 'happiness';
   static const townSlots = 'townSlots';
   static const corruptionReduction = 'corruptionReduction';
+  static const shipbuildTime = 'shipbuildTime';
+  static const tavernHappiness = 'tavernHappiness';
+  static const winePerHour = 'winePerHour';
 }
 
 /// Where a building may stand.
@@ -106,8 +109,12 @@ abstract final class TechEffects {
   static const buildTimeBonus = 'buildTimeBonus';
   static const recruitTimeBonus = 'recruitTimeBonus';
   static const wallBonus = 'wallBonus';
+  static const shipSpeedBonus = 'shipSpeedBonus';
+  static const extraTowns = 'extraTowns';
 
   static const all = {
+    shipSpeedBonus,
+    extraTowns,
     productionBonus,
     taxBonus,
     happiness,
@@ -264,6 +271,43 @@ class UnitDef {
   bool get fights => UnitClasses.fighting.contains(unitClass);
 }
 
+/// A ship (SEA-02). Ships carry troops and goods over water.
+class ShipDef {
+  const ShipDef({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.speedMinutesPerTile,
+    required this.troopSlots,
+    required this.cargo,
+    required this.cost,
+    required this.goldCost,
+    required this.upkeepGoldPerHour,
+    required this.buildSeconds,
+    required this.revealRadius,
+    required this.requires,
+  });
+
+  final String id;
+  final LocalizedText name;
+  final LocalizedText description;
+  final double speedMinutesPerTile;
+
+  /// Troop places; a unit takes as many places as its citizens.
+  final int troopSlots;
+  final int cargo;
+  final Map<String, int> cost;
+
+  /// Gold paid from the treasury for each ship.
+  final int goldCost;
+  final double upkeepGoldPerHour;
+  final double buildSeconds;
+
+  /// Tiles around its route that a voyage reveals (MAP-06).
+  final int revealRadius;
+  final Requirements requires;
+}
+
 /// A research branch.
 class BranchDef {
   const BranchDef({required this.id, required this.name});
@@ -304,6 +348,10 @@ class Balance {
     required this.foundTownBuildings,
     required this.corruptionPerTown,
     required this.corruptionMax,
+    required this.revealCapitalRadius,
+    required this.revealTownRadius,
+    required this.revealScoutRadius,
+    required this.landTransportMinutesPerTile,
     required this.taxPerIdleCitizenPerHour,
     required this.scholarUpkeepPerHour,
     required this.researchPerScholarPerHour,
@@ -340,6 +388,16 @@ class Balance {
   /// Corruption in towns other than the capital, per extra town (ECO-10).
   final double corruptionPerTown;
   final double corruptionMax;
+
+  /// Tiles around the capital and around each new town revealed from the start (MAP-06).
+  final int revealCapitalRadius;
+  final int revealTownRadius;
+
+  /// Tiles a scout charts around its path and its target.
+  final int revealScoutRadius;
+
+  /// Speed of goods carried over land between towns.
+  final double landTransportMinutesPerTile;
   final double taxPerIdleCitizenPerHour;
   final double scholarUpkeepPerHour;
   final double researchPerScholarPerHour;
@@ -409,6 +467,7 @@ class GameContent {
     required this.buildings,
     required this.sites,
     required this.units,
+    required this.ships,
     required this.branches,
     required this.techs,
     required this.balance,
@@ -502,6 +561,24 @@ class GameContent {
         ),
     };
 
+    final ships = <String, ShipDef>{
+      for (final s in file('ships').objects('ships'))
+        s.string('id'): ShipDef(
+          id: s.string('id'),
+          name: LocalizedText.fromJson(s.object('name')),
+          description: LocalizedText.fromJson(s.object('description')),
+          speedMinutesPerTile: s.number('speedMinutesPerTile'),
+          troopSlots: s.integer('troopSlots'),
+          cargo: s.integer('cargo'),
+          cost: s.intMap('cost'),
+          goldCost: s.integer('goldCost'),
+          upkeepGoldPerHour: s.number('upkeepGoldPerHour'),
+          buildSeconds: s.number('buildSeconds'),
+          revealRadius: s.integer('revealRadius'),
+          requires: Requirements.fromJson(s.optObject('requires')),
+        ),
+    };
+
     final research = file('research');
     final branches = <String, BranchDef>{
       for (final b in research.objects('branches'))
@@ -531,6 +608,10 @@ class GameContent {
       foundTownBuildings: b.object('foundTown').intMap('buildings'),
       corruptionPerTown: b.object('corruption').number('perTown'),
       corruptionMax: b.object('corruption').number('max'),
+      revealCapitalRadius: b.object('exploration').integer('capitalRadius'),
+      revealTownRadius: b.object('exploration').integer('townRadius'),
+      revealScoutRadius: b.object('exploration').integer('scoutRadius'),
+      landTransportMinutesPerTile: b.number('landTransportMinutesPerTile'),
       taxPerIdleCitizenPerHour: b.number('taxPerIdleCitizenPerHour'),
       scholarUpkeepPerHour: b.number('scholarUpkeepPerHour'),
       researchPerScholarPerHour: b.number('researchPerScholarPerHour'),
@@ -580,6 +661,7 @@ class GameContent {
       buildings: buildings,
       sites: sites,
       units: units,
+      ships: ships,
       branches: branches,
       techs: techs,
       balance: balance,
@@ -596,6 +678,7 @@ class GameContent {
   final Map<String, BuildingDef> buildings;
   final Map<String, SiteDef> sites;
   final Map<String, UnitDef> units;
+  final Map<String, ShipDef> ships;
   final Map<String, BranchDef> branches;
   final Map<String, TechDef> techs;
   final Balance balance;
@@ -619,6 +702,20 @@ class GameContent {
   SiteDef site(String id) => sites[id] ?? (throw ArgumentError.value(id, 'site'));
 
   TechDef tech(String id) => techs[id] ?? (throw ArgumentError.value(id, 'tech'));
+
+  ShipDef ship(String id) => ships[id] ?? (throw ArgumentError.value(id, 'ship'));
+
+  /// The ship that carries troops and goods, the one with the most troop places.
+  late final ShipDef? transportShip = ships.values.isEmpty
+      ? null
+      : ships.values.reduce((a, b) => b.troopSlots > a.troopSlots ? b : a);
+
+  /// The ship sent on expeditions, the fastest one without troop places.
+  late final ShipDef? explorerShip = () {
+    final candidates = ships.values.where((s) => s.troopSlots == 0).toList()
+      ..sort((a, b) => a.speedMinutesPerTile.compareTo(b.speedMinutesPerTile));
+    return candidates.isEmpty ? null : candidates.first;
+  }();
 
   void _crossCheck() {
     final problems = <String>[];
@@ -679,6 +776,12 @@ class GameContent {
           problems.add('unit ${u.id}: defence against unknown class "$c"');
         }
       }
+    }
+    for (final s in ships.values) {
+      for (final id in s.cost.keys) {
+        townResource('ship ${s.id} cost', id);
+      }
+      requirements('ship ${s.id}', s.requires);
     }
     for (final t in techs.values) {
       if (!branches.containsKey(t.branch)) {

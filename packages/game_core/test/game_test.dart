@@ -362,11 +362,16 @@ void main() {
       final camp = nearestCamp(game);
       final island = game.state.camps.values.where((c) => game.map.region(c.regionId).island);
       firstTown(game).units['spearman'] = 2;
+      if (island.isNotEmpty) {
+        expect(game.execute(SendTroopsCommand(t0, 't1', island.first.id, {'spearman': 1}, Mission.raid)).error,
+            game.isRevealed(island.first.x, island.first.y) ? CommandError.noPort : CommandError.unexplored);
+      }
+      game.execute(DebugRevealCommand(t0));
       expect(game.execute(SendTroopsCommand(t0, 't1', 'c0x', {'spearman': 1}, Mission.raid)).error,
           CommandError.unknownTarget);
       if (island.isNotEmpty) {
         expect(game.execute(SendTroopsCommand(t0, 't1', island.first.id, {'spearman': 1}, Mission.raid)).error,
-            CommandError.unreachable);
+            CommandError.noPort);
       }
       expect(game.execute(SendTroopsCommand(t0, 't1', camp.id, {'spearman': 0}, Mission.raid)).error,
           CommandError.noUnits);

@@ -33,6 +33,11 @@ enum CommandError {
   notHere,
   wrongMission,
   siteTaken,
+  unexplored,
+  noPort,
+  notEnoughShips,
+  unknownShip,
+  sameTown,
 }
 
 /// The result of running a command.
@@ -79,6 +84,10 @@ sealed class Command {
       'recall' => RecallCommand(time, r.string('movement')),
       'rename' => RenameTownCommand(time, r.string('town'), r.string('name')),
       'readReports' => MarkReportsReadCommand(time),
+      'buildShips' => BuildShipsCommand(time, r.string('town'), r.string('ship'), r.integer('count')),
+      'explore' => ExploreCommand(time, r.string('town'), r.integer('x'), r.integer('y')),
+      'sendGoods' => SendGoodsCommand(time, r.string('town'), r.string('to'), r.intMap('goods')),
+      'reveal' => DebugRevealCommand(time),
       'grant' => DebugGrantCommand(time, r.string('town'), r.numberMap('resources'), r.optNumber('gold', 0),
           r.optNumber('research', 0)),
       final other => throw FormatError('unknown command type "$other"'),
@@ -243,6 +252,74 @@ final class SendTroopsCommand extends Command {
 
   @override
   Command at(int time) => SendTroopsCommand(time, townId, targetId, units, mission);
+}
+
+/// Build ships at the town's shipyard (SEA-02).
+final class BuildShipsCommand extends Command {
+  const BuildShipsCommand(super.time, this.townId, this.shipId, this.count);
+
+  final String townId;
+  final String shipId;
+  final int count;
+
+  @override
+  String get type => 'buildShips';
+
+  @override
+  Map<String, Object?> get payload => {'town': townId, 'ship': shipId, 'count': count};
+
+  @override
+  Command at(int time) => BuildShipsCommand(time, townId, shipId, count);
+}
+
+/// Chart the fog toward tile (x, y): a scout over land, or an explorer by sea (SEA-03, MAP-06).
+final class ExploreCommand extends Command {
+  const ExploreCommand(super.time, this.townId, this.x, this.y);
+
+  final String townId;
+  final int x;
+  final int y;
+
+  @override
+  String get type => 'explore';
+
+  @override
+  Map<String, Object?> get payload => {'town': townId, 'x': x, 'y': y};
+
+  @override
+  Command at(int time) => ExploreCommand(time, townId, x, y);
+}
+
+/// Move goods to another of the player's towns, overland or by cog.
+final class SendGoodsCommand extends Command {
+  const SendGoodsCommand(super.time, this.townId, this.toTownId, this.goods);
+
+  final String townId;
+  final String toTownId;
+  final Map<String, int> goods;
+
+  @override
+  String get type => 'sendGoods';
+
+  @override
+  Map<String, Object?> get payload => {'town': townId, 'to': toTownId, 'goods': numbersToJson(goods)};
+
+  @override
+  Command at(int time) => SendGoodsCommand(time, townId, toTownId, goods);
+}
+
+/// Developer tool: lift the fog everywhere.
+final class DebugRevealCommand extends Command {
+  const DebugRevealCommand(super.time);
+
+  @override
+  String get type => 'reveal';
+
+  @override
+  Map<String, Object?> get payload => const {};
+
+  @override
+  Command at(int time) => DebugRevealCommand(time);
 }
 
 /// Call troops back during the first part of their trip (MIL-05).
