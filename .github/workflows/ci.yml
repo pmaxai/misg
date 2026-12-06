@@ -15,7 +15,7 @@ concurrency:
 
 env:
   FLUTTER_CHANNEL: stable
-  FLUTTER_VERSION: '3.x'
+  FLUTTER_VERSION: '3.50.2'
 
 jobs:
   bootstrap:

@@ -114,6 +114,7 @@ def main() -> int:
             timeout=30,
         )
         if builds.ok:
+            report.append(f"Builds found: {len(builds.json().get('data', []))}")
             for b in builds.json().get("data", []):
                 a = b["attributes"]
                 report.append(f"Build {a.get('version')}: {a.get('processingState')} (uploaded {a.get('uploadedDate')})")
