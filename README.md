@@ -16,7 +16,7 @@ Requirement IDs such as `ECO-04` in code comments point there.
 | `packages/game_core` | All game rules in pure Dart: content model, world generation, simulation, commands, combat, saves. Never imports Flutter (checked in CI). |
 | `packages/game_content` | Content and balance data as JSON (`data/`), their JSON schemas (`schema/`) and a generated Dart file that embeds them. |
 | `app` | The Flutter app (iOS, iPadOS, macOS) with Flame for the town view and the world map. |
-| `tool` | Content validation and embedding scripts, CI helpers. |
+| `tool` | Content validation and embedding scripts, CI helpers, and the balance simulator (`tool/simulator`). |
 | `docs` | Architecture decisions (`adr/`), content format, how CI and releases work. |
 
 ## Getting started
@@ -31,6 +31,10 @@ cd packages/game_core && dart pub get && dart test
 # After changing anything in packages/game_content/data
 python3 tool/validate_content.py
 python3 tool/embed_content.py
+
+# Balance simulator (TEC-08): a scripted player plays 8 days on 5 worlds and
+# reports the day each goal is reached (CI runs it on every push)
+cd tool/simulator && dart pub get && dart run bin/simulate.dart --seeds 1,2,3,4,5 --days 8 --log
 
 # The app
 cd app && flutter pub get && flutter run

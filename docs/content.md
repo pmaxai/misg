@@ -71,3 +71,9 @@ building that does not exist.
   and palisade). Staging troops in outposts and "sea range" are not built yet.
 - Watchtower: raiders are spotted 1 hour before they arrive, plus half an hour per
   watchtower level; each level also sees 2 tiles further.
+- Pacing (checked with the balance simulator, M2): the scripted player, who looks in
+  every hour from 7:00 to 23:00, settles the first island on day 3.2 to 3.4 at 1×
+  (target: day 3 to 5) and a second one on day 4.5. Idle citizens pay 2 gold per hour.
+- Known imbalance for the M3 balancing pass: gold piles up from the middle game on
+  (about 14,000 by day 4, 80,000 by day 8 in the simulator) because full resource sites
+  leave many citizens idle; stone and iron pile up while wood stays short.
