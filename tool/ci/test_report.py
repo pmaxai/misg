@@ -21,6 +21,7 @@ def main() -> int:
 
     names = {}
     errors = {}
+    prints = {}
     failed = []
     passed = 0
     for raw in lines:
@@ -46,13 +47,14 @@ def main() -> int:
                 passed += 1
             elif event.get("result") in ("failure", "error"):
                 failed.append(event["testID"])
-        elif kind == "print" and "loading" in names.get(event.get("testID"), ""):
-            pass
+        elif kind == "print":
+            prints.setdefault(event.get("testID"), []).append(event.get("message", ""))
 
     if failed:
         blocks = []
         for test_id in failed:
-            blocks.append(f"✗ {names.get(test_id, test_id)}\n" + "\n".join(errors.get(test_id, [])))
+            printed = "\n".join(prints.get(test_id, []))[-12000:]
+            blocks.append(f"✗ {names.get(test_id, test_id)}\n" + "\n".join(errors.get(test_id, [])) + "\n--- output ---\n" + printed)
         emit("error", f"{title}: {len(failed)} failed, {passed} passed", "\n\n".join(blocks))
         return 1
     # Load errors (compile failures) show up as errors on hidden "loading" tests.
