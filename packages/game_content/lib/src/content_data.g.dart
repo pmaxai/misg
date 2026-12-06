@@ -2,8 +2,256 @@
 // Do not edit by hand: change the JSON files and run the script again.
 
 /// Short hash of all content files. Saves record it to spot content changes.
-const String contentVersion = 'e3b0c44298fc';
+const String contentVersion = 'ec0793d1cc10';
 
 /// Raw JSON text of every content file, keyed by file name without extension.
 const Map<String, String> contentFiles = <String, String>{
+  'balance': r'''
+{
+  "startingTown": {
+    "citizens": 40,
+    "resources": {"wood": 400, "stone": 300, "iron": 150}
+  },
+  "startingGold": 600,
+  "taxPerIdleCitizenPerHour": 3,
+  "scholarUpkeepPerHour": 2,
+  "researchPerScholarPerHour": 1,
+  "baseProductionPerHour": {"wood": 12, "stone": 8, "iron": 4},
+  "baseStorage": 1000,
+  "hiddenStockFraction": 0.1,
+  "happiness": {"base": 100, "perCitizen": -0.5, "growthPerHappinessPerHour": 0.05},
+  "tickMinutes": 10,
+  "beginnerProtectionHours": 72,
+  "barbarianRaidIntervalHours": 18,
+  "barbarianRaidJitter": 0.3,
+  "recallWindowFraction": 0.1,
+  "maxReports": 200,
+  "luck": 0.1,
+  "lossExponent": 1.5,
+  "townBaseDefense": 50,
+  "buildQueueSlots": 1,
+  "speeds": [1, 2, 4, 8]
+}
+''',
+  'barbarians': r'''
+{
+  "camp": {
+    "maxLevel": 10,
+    "troopsPerLevel": {"spearman": 4, "axeman": 2},
+    "troopRegenHours": 8,
+    "stockPerLevel": {"wood": 300, "stone": 250, "iron": 150},
+    "productionPerLevelPerHour": {"wood": 20, "stone": 15, "iron": 10},
+    "raidShare": 0.5,
+    "levelPerTiles": 12
+  }
+}
+''',
+  'buildings': r'''
+{
+  "buildings": [
+    {
+      "id": "town_hall",
+      "name": {"en": "Town hall"},
+      "description": {"en": "The heart of the town. Each level makes room for more citizens and speeds up construction."},
+      "slot": 0,
+      "maxLevel": 20,
+      "startLevel": 1,
+      "cost": {"base": {"wood": 160, "stone": 60}, "factor": 1.3},
+      "time": {"baseSeconds": 300, "factor": 1.25},
+      "effects": {
+        "citizenCap": {"base": 40, "perLevel": 30},
+        "buildTime": {"base": 1.0, "perLevel": -0.02}
+      }
+    },
+    {
+      "id": "warehouse",
+      "name": {"en": "Warehouse"},
+      "description": {"en": "Stores more of every resource and hides part of it from raiders."},
+      "slot": 1,
+      "maxLevel": 20,
+      "startLevel": 1,
+      "cost": {"base": {"wood": 120, "stone": 40}, "factor": 1.28},
+      "time": {"baseSeconds": 240, "factor": 1.22},
+      "effects": {
+        "storage": {"base": 1000, "factor": 1.25},
+        "hiddenFraction": {"base": 0, "perLevel": 0.01}
+      }
+    },
+    {
+      "id": "academy",
+      "name": {"en": "Academy"},
+      "description": {"en": "Scholars study here and produce research points."},
+      "slot": 2,
+      "maxLevel": 20,
+      "cost": {"base": {"wood": 200, "stone": 80}, "factor": 1.3},
+      "time": {"baseSeconds": 600, "factor": 1.25},
+      "requires": {"buildings": {"town_hall": 2}},
+      "effects": {
+        "scholarCap": {"base": 0, "perLevel": 8}
+      }
+    },
+    {
+      "id": "barracks",
+      "name": {"en": "Barracks"},
+      "description": {"en": "Trains land units. Higher levels train faster and unlock stronger units."},
+      "slot": 3,
+      "maxLevel": 20,
+      "cost": {"base": {"wood": 180, "stone": 60, "iron": 40}, "factor": 1.28},
+      "time": {"baseSeconds": 480, "factor": 1.24},
+      "requires": {"buildings": {"town_hall": 2}},
+      "effects": {
+        "recruitTime": {"base": 1.0, "perLevel": -0.03}
+      }
+    },
+    {
+      "id": "wall",
+      "name": {"en": "Town wall"},
+      "description": {"en": "Each level adds 5% to the defence of the troops in town."},
+      "slot": 4,
+      "maxLevel": 20,
+      "cost": {"base": {"wood": 100, "stone": 160}, "factor": 1.3},
+      "time": {"baseSeconds": 420, "factor": 1.24},
+      "requires": {"buildings": {"town_hall": 3}},
+      "effects": {
+        "defense": {"base": 0, "perLevel": 0.05}
+      }
+    },
+    {
+      "id": "chapel",
+      "name": {"en": "Chapel"},
+      "description": {"en": "Culture keeps citizens content. Each level adds happiness."},
+      "slot": 5,
+      "maxLevel": 20,
+      "cost": {"base": {"wood": 140, "stone": 100}, "factor": 1.3},
+      "time": {"baseSeconds": 540, "factor": 1.25},
+      "requires": {"buildings": {"town_hall": 2}},
+      "effects": {
+        "happiness": {"base": 0, "perLevel": 15}
+      }
+    }
+  ]
+}
+''',
+  'research': r'''
+{
+  "branches": [
+    {"id": "economy", "name": {"en": "Economy"}},
+    {"id": "scholarship", "name": {"en": "Scholarship"}},
+    {"id": "warfare", "name": {"en": "Warfare"}},
+    {"id": "seafaring", "name": {"en": "Seafaring"}}
+  ],
+  "technologies": [
+    {"id": "tools", "branch": "economy", "name": {"en": "Tools"}, "description": {"en": "+10% production of every resource."}, "cost": 40, "requires": [], "effects": {"productionBonus": 0.1}},
+    {"id": "taxation", "branch": "economy", "name": {"en": "Taxation"}, "description": {"en": "+20% taxes from idle citizens."}, "cost": 120, "requires": ["tools"], "effects": {"taxBonus": 0.2}},
+    {"id": "festivals", "branch": "economy", "name": {"en": "Festivals"}, "description": {"en": "+20 happiness in every town."}, "cost": 300, "requires": ["taxation"], "effects": {"happiness": 20}},
+    {"id": "writing", "branch": "scholarship", "name": {"en": "Writing"}, "description": {"en": "+20% research points."}, "cost": 30, "requires": [], "effects": {"researchBonus": 0.2}},
+    {"id": "architecture", "branch": "scholarship", "name": {"en": "Architecture"}, "description": {"en": "Buildings finish 10% faster."}, "cost": 150, "requires": ["writing"], "effects": {"buildTimeBonus": 0.1}},
+    {"id": "engineering", "branch": "scholarship", "name": {"en": "Engineering"}, "description": {"en": "Units train 10% faster."}, "cost": 350, "requires": ["architecture"], "effects": {"recruitTimeBonus": 0.1}},
+    {"id": "smithing", "branch": "warfare", "name": {"en": "Smithing"}, "description": {"en": "Unlocks the swordsman."}, "cost": 60, "requires": [], "effects": {}},
+    {"id": "axe_drill", "branch": "warfare", "name": {"en": "Axe drill"}, "description": {"en": "Unlocks the axeman."}, "cost": 160, "requires": ["smithing"], "effects": {}},
+    {"id": "fortification", "branch": "warfare", "name": {"en": "Fortification"}, "description": {"en": "Walls protect 25% better."}, "cost": 320, "requires": ["axe_drill"], "effects": {"wallBonus": 0.25}}
+  ]
+}
+''',
+  'resources': r'''
+{
+  "resources": [
+    {"id": "wood", "name": {"en": "Wood"}, "scope": "town"},
+    {"id": "stone", "name": {"en": "Stone"}, "scope": "town"},
+    {"id": "iron", "name": {"en": "Iron"}, "scope": "town"},
+    {"id": "wine", "name": {"en": "Wine"}, "scope": "town", "luxury": true},
+    {"id": "marble", "name": {"en": "Marble"}, "scope": "town", "luxury": true},
+    {"id": "silver", "name": {"en": "Silver"}, "scope": "town", "luxury": true},
+    {"id": "gold", "name": {"en": "Gold"}, "scope": "empire"},
+    {"id": "research", "name": {"en": "Research points"}, "scope": "empire"}
+  ]
+}
+''',
+  'sites': r'''
+{
+  "sites": [
+    {"id": "forest", "name": {"en": "Forest"}, "resource": "wood", "maxLevel": 20, "workers": {"base": 10, "perLevel": 6}, "productionPerWorkerPerHour": 2.0, "upgrade": {"woodBase": 250, "factor": 1.5, "baseSeconds": 1800, "timeFactor": 1.25}},
+    {"id": "quarry", "name": {"en": "Quarry"}, "resource": "stone", "maxLevel": 20, "workers": {"base": 10, "perLevel": 6}, "productionPerWorkerPerHour": 1.5, "upgrade": {"woodBase": 250, "factor": 1.5, "baseSeconds": 1800, "timeFactor": 1.25}},
+    {"id": "mine", "name": {"en": "Iron mine"}, "resource": "iron", "maxLevel": 20, "workers": {"base": 10, "perLevel": 6}, "productionPerWorkerPerHour": 1.2, "upgrade": {"woodBase": 250, "factor": 1.5, "baseSeconds": 1800, "timeFactor": 1.25}},
+    {"id": "vineyard", "name": {"en": "Vineyard"}, "resource": "wine", "maxLevel": 20, "workers": {"base": 8, "perLevel": 5}, "productionPerWorkerPerHour": 1.0, "upgrade": {"woodBase": 300, "factor": 1.5, "baseSeconds": 2400, "timeFactor": 1.25}},
+    {"id": "marble_quarry", "name": {"en": "Marble quarry"}, "resource": "marble", "maxLevel": 20, "workers": {"base": 8, "perLevel": 5}, "productionPerWorkerPerHour": 1.0, "upgrade": {"woodBase": 300, "factor": 1.5, "baseSeconds": 2400, "timeFactor": 1.25}},
+    {"id": "silver_mine", "name": {"en": "Silver mine"}, "resource": "silver", "maxLevel": 20, "workers": {"base": 8, "perLevel": 5}, "productionPerWorkerPerHour": 0.8, "upgrade": {"woodBase": 300, "factor": 1.5, "baseSeconds": 2400, "timeFactor": 1.25}}
+  ]
+}
+''',
+  'units': r'''
+{
+  "units": [
+    {
+      "id": "spearman",
+      "name": {"en": "Spearman"},
+      "description": {"en": "Cheap defender, strong against cavalry. Carries plenty of loot."},
+      "class": "infantry",
+      "attack": 10,
+      "defense": {"infantry": 15, "cavalry": 45, "ranged": 20},
+      "speedMinutesPerTile": 18,
+      "carry": 25,
+      "cost": {"wood": 50, "stone": 30, "iron": 10},
+      "citizens": 1,
+      "upkeepGoldPerHour": 1,
+      "trainSeconds": 300,
+      "requires": {"buildings": {"barracks": 1}}
+    },
+    {
+      "id": "swordsman",
+      "name": {"en": "Swordsman"},
+      "description": {"en": "Solid defender, strong against infantry. Slow."},
+      "class": "infantry",
+      "attack": 25,
+      "defense": {"infantry": 50, "cavalry": 15, "ranged": 40},
+      "speedMinutesPerTile": 22,
+      "carry": 15,
+      "cost": {"wood": 30, "stone": 30, "iron": 70},
+      "citizens": 1,
+      "upkeepGoldPerHour": 1,
+      "trainSeconds": 420,
+      "requires": {"buildings": {"barracks": 2}, "research": ["smithing"]}
+    },
+    {
+      "id": "axeman",
+      "name": {"en": "Axeman"},
+      "description": {"en": "Cheap attacker. Weak in defence."},
+      "class": "infantry",
+      "attack": 40,
+      "defense": {"infantry": 10, "cavalry": 5, "ranged": 10},
+      "speedMinutesPerTile": 18,
+      "carry": 10,
+      "cost": {"wood": 60, "stone": 30, "iron": 40},
+      "citizens": 1,
+      "upkeepGoldPerHour": 1,
+      "trainSeconds": 360,
+      "requires": {"buildings": {"barracks": 3}, "research": ["axe_drill"]}
+    },
+    {
+      "id": "scout",
+      "name": {"en": "Scout"},
+      "description": {"en": "Fast rider who spies on a target's troops and stock. Does not fight."},
+      "class": "scout",
+      "attack": 0,
+      "defense": {"infantry": 2, "cavalry": 1, "ranged": 2},
+      "speedMinutesPerTile": 9,
+      "carry": 0,
+      "cost": {"wood": 50, "stone": 50, "iron": 20},
+      "citizens": 1,
+      "upkeepGoldPerHour": 1,
+      "trainSeconds": 240,
+      "requires": {"buildings": {"barracks": 1}}
+    }
+  ]
+}
+''',
+  'world': r'''
+{
+  "sizes": [
+    {"id": "small", "width": 112, "height": 112, "islands": 30},
+    {"id": "medium", "width": 160, "height": 160, "islands": 45},
+    {"id": "large", "width": 224, "height": 224, "islands": 70}
+  ]
+}
+''',
 };

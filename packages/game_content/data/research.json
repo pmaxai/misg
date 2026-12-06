@@ -1,0 +1,19 @@
+{
+  "branches": [
+    {"id": "economy", "name": {"en": "Economy"}},
+    {"id": "scholarship", "name": {"en": "Scholarship"}},
+    {"id": "warfare", "name": {"en": "Warfare"}},
+    {"id": "seafaring", "name": {"en": "Seafaring"}}
+  ],
+  "technologies": [
+    {"id": "tools", "branch": "economy", "name": {"en": "Tools"}, "description": {"en": "+10% production of every resource."}, "cost": 40, "requires": [], "effects": {"productionBonus": 0.1}},
+    {"id": "taxation", "branch": "economy", "name": {"en": "Taxation"}, "description": {"en": "+20% taxes from idle citizens."}, "cost": 120, "requires": ["tools"], "effects": {"taxBonus": 0.2}},
+    {"id": "festivals", "branch": "economy", "name": {"en": "Festivals"}, "description": {"en": "+20 happiness in every town."}, "cost": 300, "requires": ["taxation"], "effects": {"happiness": 20}},
+    {"id": "writing", "branch": "scholarship", "name": {"en": "Writing"}, "description": {"en": "+20% research points."}, "cost": 30, "requires": [], "effects": {"researchBonus": 0.2}},
+    {"id": "architecture", "branch": "scholarship", "name": {"en": "Architecture"}, "description": {"en": "Buildings finish 10% faster."}, "cost": 150, "requires": ["writing"], "effects": {"buildTimeBonus": 0.1}},
+    {"id": "engineering", "branch": "scholarship", "name": {"en": "Engineering"}, "description": {"en": "Units train 10% faster."}, "cost": 350, "requires": ["architecture"], "effects": {"recruitTimeBonus": 0.1}},
+    {"id": "smithing", "branch": "warfare", "name": {"en": "Smithing"}, "description": {"en": "Unlocks the swordsman."}, "cost": 60, "requires": [], "effects": {}},
+    {"id": "axe_drill", "branch": "warfare", "name": {"en": "Axe drill"}, "description": {"en": "Unlocks the axeman."}, "cost": 160, "requires": ["smithing"], "effects": {}},
+    {"id": "fortification", "branch": "warfare", "name": {"en": "Fortification"}, "description": {"en": "Walls protect 25% better."}, "cost": 320, "requires": ["axe_drill"], "effects": {"wallBonus": 0.25}}
+  ]
+}

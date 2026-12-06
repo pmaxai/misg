@@ -1,0 +1,7 @@
+{
+  "sizes": [
+    {"id": "small", "width": 112, "height": 112, "islands": 30},
+    {"id": "medium", "width": 160, "height": 160, "islands": 45},
+    {"id": "large", "width": 224, "height": 224, "islands": 70}
+  ]
+}

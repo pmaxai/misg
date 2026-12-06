@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "World sizes",
+  "type": "object",
+  "required": [
+    "sizes"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "sizes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "width",
+          "height",
+          "islands"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 48
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 48
+          },
+          "islands": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

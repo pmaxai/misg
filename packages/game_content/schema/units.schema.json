@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Units",
+  "type": "object",
+  "required": [
+    "units"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "units": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "class",
+          "attack",
+          "defense",
+          "speedMinutesPerTile",
+          "carry",
+          "cost",
+          "citizens",
+          "upkeepGoldPerHour",
+          "trainSeconds"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "name": {
+            "type": "object",
+            "required": [
+              "en"
+            ],
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "description": {
+            "type": "object",
+            "required": [
+              "en"
+            ],
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "class": {
+            "enum": [
+              "infantry",
+              "cavalry",
+              "ranged",
+              "scout"
+            ]
+          },
+          "attack": {
+            "type": "number",
+            "minimum": 0
+          },
+          "defense": {
+            "type": "object",
+            "required": [
+              "infantry",
+              "cavalry",
+              "ranged"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "infantry": {
+                "type": "number",
+                "minimum": 0
+              },
+              "cavalry": {
+                "type": "number",
+                "minimum": 0
+              },
+              "ranged": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          },
+          "speedMinutesPerTile": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "carry": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cost": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "citizens": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "upkeepGoldPerHour": {
+            "type": "number",
+            "minimum": 0
+          },
+          "trainSeconds": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "requires": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "buildings": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "research": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]*$"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

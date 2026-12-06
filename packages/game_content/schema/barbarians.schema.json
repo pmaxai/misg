@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Barbarians",
+  "type": "object",
+  "required": [
+    "camp"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "camp": {
+      "type": "object",
+      "required": [
+        "maxLevel",
+        "troopsPerLevel",
+        "troopRegenHours",
+        "stockPerLevel",
+        "productionPerLevelPerHour",
+        "raidShare",
+        "levelPerTiles"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "maxLevel": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "troopsPerLevel": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "troopRegenHours": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "stockPerLevel": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "productionPerLevelPerHour": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "raidShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "levelPerTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Resource sites",
+  "type": "object",
+  "required": [
+    "sites"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "sites": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "resource",
+          "maxLevel",
+          "workers",
+          "productionPerWorkerPerHour",
+          "upgrade"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "name": {
+            "type": "object",
+            "required": [
+              "en"
+            ],
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "resource": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "maxLevel": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "workers": {
+            "type": "object",
+            "required": [
+              "base"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "base": {
+                "type": "number"
+              },
+              "perLevel": {
+                "type": "number"
+              },
+              "factor": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          },
+          "productionPerWorkerPerHour": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "upgrade": {
+            "type": "object",
+            "required": [
+              "woodBase",
+              "factor",
+              "baseSeconds",
+              "timeFactor"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "woodBase": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "factor": {
+                "type": "number",
+                "minimum": 1
+              },
+              "baseSeconds": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "timeFactor": {
+                "type": "number",
+                "minimum": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

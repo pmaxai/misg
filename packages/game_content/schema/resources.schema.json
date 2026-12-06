@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Resources",
+  "type": "object",
+  "required": [
+    "resources"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "resources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "scope"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "name": {
+            "type": "object",
+            "required": [
+              "en"
+            ],
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "scope": {
+            "enum": [
+              "town",
+              "empire"
+            ]
+          },
+          "luxury": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}
