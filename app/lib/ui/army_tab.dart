@@ -202,8 +202,16 @@ class _RecruitRowState extends State<_RecruitRow> {
           else
             Row(
               children: [
-                CountPicker(value: count, max: max, onChanged: (v) => setState(() => _count = v)),
-                const Spacer(),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: CountPicker(value: count, max: max, onChanged: (v) => setState(() => _count = v)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
                 FilledButton(
                   onPressed: count > 0
                       ? () {
@@ -329,8 +337,16 @@ class _ShipRowState extends State<_ShipRow> {
           ),
           Row(
             children: [
-              CountPicker(value: count, max: max, onChanged: (v) => setState(() => _count = v)),
-              const Spacer(),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: CountPicker(value: count, max: max, onChanged: (v) => setState(() => _count = v)),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
               FilledButton(
                 onPressed: count > 0
                     ? () {
