@@ -38,6 +38,10 @@ enum CommandError {
   notEnoughShips,
   unknownShip,
   sameTown,
+  storageFull,
+  routeLimit,
+  unknownRoute,
+  tooMuch,
 }
 
 /// The result of running a command.
@@ -86,7 +90,11 @@ sealed class Command {
       'readReports' => MarkReportsReadCommand(time),
       'buildShips' => BuildShipsCommand(time, r.string('town'), r.string('ship'), r.integer('count')),
       'explore' => ExploreCommand(time, r.string('town'), r.integer('x'), r.integer('y')),
-      'sendGoods' => SendGoodsCommand(time, r.string('town'), r.string('to'), r.intMap('goods')),
+      'sendGoods' => SendGoodsCommand(time, r.string('town'), r.string('to'), r.intMap('goods'), r.intMap('escort')),
+      'createRoute' => CreateTradeRouteCommand(time, r.string('town'), r.string('to'), r.intMap('goods'),
+          r.integer('minutes'), r.intMap('escort')),
+      'deleteRoute' => DeleteTradeRouteCommand(time, r.string('route')),
+      'market' => MarketTradeCommand(time, r.string('town'), r.string('resource'), r.integer('amount')),
       'reveal' => DebugRevealCommand(time),
       'grant' => DebugGrantCommand(time, r.string('town'), r.numberMap('resources'), r.optNumber('gold', 0),
           r.optNumber('research', 0)),
@@ -290,22 +298,90 @@ final class ExploreCommand extends Command {
   Command at(int time) => ExploreCommand(time, townId, x, y);
 }
 
-/// Move goods to another of the player's towns, overland or by cog.
+/// Move goods to another of the player's towns, overland or by cog, with
+/// troops on board to fight off pirates (SEA-07).
 final class SendGoodsCommand extends Command {
-  const SendGoodsCommand(super.time, this.townId, this.toTownId, this.goods);
+  const SendGoodsCommand(super.time, this.townId, this.toTownId, this.goods, [this.escort = const {}]);
 
   final String townId;
   final String toTownId;
   final Map<String, int> goods;
+  final Map<String, int> escort;
 
   @override
   String get type => 'sendGoods';
 
   @override
-  Map<String, Object?> get payload => {'town': townId, 'to': toTownId, 'goods': numbersToJson(goods)};
+  Map<String, Object?> get payload => {
+        'town': townId,
+        'to': toTownId,
+        'goods': numbersToJson(goods),
+        if (escort.isNotEmpty) 'escort': numbersToJson(escort),
+      };
 
   @override
-  Command at(int time) => SendGoodsCommand(time, townId, toTownId, goods);
+  Command at(int time) => SendGoodsCommand(time, townId, toTownId, goods, escort);
+}
+
+/// Set up a trade route that ships goods every [minutes] (SEA-06).
+final class CreateTradeRouteCommand extends Command {
+  const CreateTradeRouteCommand(super.time, this.townId, this.toTownId, this.goods, this.minutes,
+      [this.escort = const {}]);
+
+  final String townId;
+  final String toTownId;
+  final Map<String, int> goods;
+  final int minutes;
+  final Map<String, int> escort;
+
+  @override
+  String get type => 'createRoute';
+
+  @override
+  Map<String, Object?> get payload => {
+        'town': townId,
+        'to': toTownId,
+        'goods': numbersToJson(goods),
+        'minutes': minutes,
+        if (escort.isNotEmpty) 'escort': numbersToJson(escort),
+      };
+
+  @override
+  Command at(int time) => CreateTradeRouteCommand(time, townId, toTownId, goods, minutes, escort);
+}
+
+/// Stop a trade route.
+final class DeleteTradeRouteCommand extends Command {
+  const DeleteTradeRouteCommand(super.time, this.routeId);
+
+  final String routeId;
+
+  @override
+  String get type => 'deleteRoute';
+
+  @override
+  Map<String, Object?> get payload => {'route': routeId};
+
+  @override
+  Command at(int time) => DeleteTradeRouteCommand(time, routeId);
+}
+
+/// Buy ([amount] above zero) or sell (below zero) at the town's market (SEA-08).
+final class MarketTradeCommand extends Command {
+  const MarketTradeCommand(super.time, this.townId, this.resource, this.amount);
+
+  final String townId;
+  final String resource;
+  final int amount;
+
+  @override
+  String get type => 'market';
+
+  @override
+  Map<String, Object?> get payload => {'town': townId, 'resource': resource, 'amount': amount};
+
+  @override
+  Command at(int time) => MarketTradeCommand(time, townId, resource, amount);
 }
 
 /// Developer tool: lift the fog everywhere.

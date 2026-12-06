@@ -26,7 +26,11 @@
     "foundTown",
     "corruption",
     "exploration",
-    "landTransportMinutesPerTile"
+    "landTransportMinutesPerTile",
+    "outpost",
+    "market",
+    "raidWarningHours",
+    "tradeRouteMinMinutes"
   ],
   "additionalProperties": false,
   "properties": {
@@ -228,6 +232,102 @@
       }
     },
     "landTransportMinutesPerTile": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "outpost": {
+      "type": "object",
+      "required": [
+        "gold",
+        "max",
+        "productionPerSitePerHour",
+        "buildings",
+        "resources"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "gold": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "productionPerSitePerHour": {
+          "type": "number",
+          "minimum": 0
+        },
+        "buildings": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          }
+        },
+        "resources": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          }
+        }
+      }
+    },
+    "market": {
+      "type": "object",
+      "required": [
+        "basePrices",
+        "spread",
+        "unitsPerPressure",
+        "pressureHalfLifeHours",
+        "pressureMin",
+        "pressureMax"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "basePrices": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "spread": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.9
+        },
+        "unitsPerPressure": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "pressureHalfLifeHours": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "pressureMin": {
+          "type": "number",
+          "maximum": 0,
+          "exclusiveMinimum": -1
+        },
+        "pressureMax": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "raidWarningHours": {
+      "type": "number",
+      "minimum": 0
+    },
+    "tradeRouteMinMinutes": {
       "type": "number",
       "exclusiveMinimum": 0
     }

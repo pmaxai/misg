@@ -315,7 +315,7 @@ class _OverlayLayer extends Component {
           ..lineTo(c.dx + s, c.dy + s * 0.6)
           ..lineTo(c.dx - s, c.dy + s * 0.6)
           ..close();
-        _fill.color = art.color('marker.camp');
+        _fill.color = art.color(camp.pirate ? 'marker.pirate' : 'marker.camp');
         canvas.drawPath(path, _fill);
         _stroke
           ..color = const Color(0xFF000000)
@@ -329,6 +329,9 @@ class _OverlayLayer extends Component {
 
     final now = view.now;
     for (final m in view.state.movements) {
+      if (m.isIncomingAttack && !view.isSpotted(m)) {
+        continue;
+      }
       final a = game.positionOf(m.fromId);
       final b = game.positionOf(m.toId);
       if (a == null || b == null) {
@@ -370,9 +373,9 @@ class _OverlayLayer extends Component {
       if (!visible.contains(c)) {
         continue;
       }
-      final w = 16 * k;
-      final h = 11 * k;
-      _fill.color = art.color('marker.town');
+      final w = (town.outpost ? 11 : 16) * k;
+      final h = (town.outpost ? 8 : 11) * k;
+      _fill.color = art.color(town.outpost ? 'marker.outpost' : 'marker.town');
       canvas.drawRect(Rect.fromLTWH(c.dx - w / 2, c.dy - h, w, h), _fill);
       final roof = Path()
         ..moveTo(c.dx - w / 2 - 2 * k, c.dy - h)

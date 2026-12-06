@@ -78,3 +78,34 @@ TownSite nearestIslandSite(Game game) {
 }
 
 String stateJson(Game game) => jsonEncode(game.state.toJson());
+
+/// The barbarian (not pirate) raid on its way.
+Movement barbarianRaid(Game game) => game.state.movements
+    .singleWhere((m) => m.kind == MovementKind.barbarianRaid && !game.state.camps[m.fromId]!.pirate);
+
+/// Puts a town (or an outpost) straight onto [site], as if it had been founded.
+Town placeTown(Game game, TownSite site, String id, {Map<String, int>? units, bool outpost = false}) {
+  final town = Town(
+    id: id,
+    name: id,
+    siteId: site.id,
+    regionId: site.regionId,
+    x: site.x,
+    y: site.y,
+    citizens: outpost ? 0 : 20,
+    buildings: outpost ? {'port': 1, 'warehouse': 1} : {'town_hall': 1, 'warehouse': 1},
+    units: units,
+    outpost: outpost,
+  );
+  game.state.towns[id] = town;
+  return town;
+}
+
+/// The coastal town site nearest to tile (x, y), other than those in [except].
+TownSite coastalSiteNear(Game game, int x, int y, {Set<String> except = const {}}) {
+  final sites = game.map.allTownSites
+      .where((s) => game.map.isCoastal(s.x, s.y) && !except.contains(s.id))
+      .toList()
+    ..sort((a, b) => WorldMap.distance(a.x, a.y, x, y).compareTo(WorldMap.distance(b.x, b.y, x, y)));
+  return sites.first;
+}

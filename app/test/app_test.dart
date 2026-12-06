@@ -128,4 +128,52 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.binding.setSurfaceSize(null);
   });
+
+  testWidgets('the market and trade routes', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(375, 667));
+    final clock = GameClock(source: () => 1700000000000);
+    final controller = GameController(content: content, services: Services.inMemory(clock: clock));
+    await tester.pumpWidget(SpearAndSailApp(controller: controller, art: art));
+    await tester.runAsync(controller.start);
+    await tester.runAsync(() => controller.createWorld(name: 'Trade realm', speed: 1, sizeId: 'small', seed: 7));
+    await settle(tester);
+
+    final game = controller.live;
+    final capital = game.state.towns.values.first;
+    capital.buildings
+      ..['town_hall'] = 6
+      ..['market'] = 1;
+    final site = game.map.allTownSites.firstWhere(
+        (s) => !s.outpostOnly && s.id != capital.siteId && !game.map.region(s.regionId).island);
+    game.state.towns['t9'] = Town(
+      id: 't9',
+      name: 'Riverside',
+      siteId: site.id,
+      regionId: site.regionId,
+      x: site.x,
+      y: site.y,
+      citizens: 20,
+      buildings: {'town_hall': 1},
+    );
+    controller.run((t) => DebugGrantCommand(t, capital.id, {}, 2000, 0));
+    await settle(tester);
+
+    final list = find.descendant(of: find.byType(TownTab), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.text('Sell'), 300, scrollable: list);
+    await settle(tester);
+    expect(find.text('Market'), findsWidgets);
+    await tester.tap(find.text('Sell'));
+    await settle(tester);
+    expect(find.text('Traded 100 Wood.'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('New trade route'), 300, scrollable: list);
+    await settle(tester);
+    await tester.tap(find.text('New trade route'));
+    await settle(tester);
+    expect(find.text('Set up route'), findsOneWidget);
+
+    controller.dispose();
+    await tester.pumpWidget(const SizedBox());
+    await tester.binding.setSurfaceSize(null);
+  });
 }

@@ -148,6 +148,9 @@
               "colony",
               "coastal"
             ]
+          },
+          "outposts": {
+            "type": "boolean"
           }
         }
       }

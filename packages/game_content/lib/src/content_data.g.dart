@@ -2,7 +2,7 @@
 // Do not edit by hand: change the JSON files and run the script again.
 
 /// Short hash of all content files. Saves record it to spot content changes.
-const String contentVersion = 'f5f6196df11e';
+const String contentVersion = '5694cc863ebb';
 
 /// Raw JSON text of every content file, keyed by file name without extension.
 const Map<String, String> contentFiles = <String, String>{
@@ -69,19 +69,91 @@ const Map<String, String> contentFiles = <String, String>{
     "townRadius": 8,
     "scoutRadius": 4
   },
-  "landTransportMinutesPerTile": 15
+  "landTransportMinutesPerTile": 15,
+  "outpost": {
+    "gold": 300,
+    "max": 4,
+    "productionPerSitePerHour": 6,
+    "buildings": {
+      "port": 1,
+      "warehouse": 1
+    },
+    "resources": {
+      "wood": 100,
+      "stone": 50
+    }
+  },
+  "market": {
+    "basePrices": {
+      "wood": 3,
+      "stone": 3,
+      "iron": 4,
+      "wine": 6,
+      "marble": 8,
+      "silver": 10
+    },
+    "spread": 0.25,
+    "unitsPerPressure": 5000,
+    "pressureHalfLifeHours": 24,
+    "pressureMin": -0.5,
+    "pressureMax": 2
+  },
+  "raidWarningHours": 1,
+  "tradeRouteMinMinutes": 30
 }
 ''',
   'barbarians': r'''
 {
   "camp": {
     "maxLevel": 10,
-    "troopsPerLevel": {"spearman": 4, "axeman": 2},
+    "troopsPerLevel": {
+      "spearman": 4,
+      "axeman": 2
+    },
     "troopRegenHours": 8,
-    "stockPerLevel": {"wood": 300, "stone": 250, "iron": 150},
-    "productionPerLevelPerHour": {"wood": 20, "stone": 15, "iron": 10},
+    "stockPerLevel": {
+      "wood": 300,
+      "stone": 250,
+      "iron": 150
+    },
+    "productionPerLevelPerHour": {
+      "wood": 20,
+      "stone": 15,
+      "iron": 10
+    },
     "raidShare": 0.5,
     "levelPerTiles": 12
+  },
+  "pirates": {
+    "islandsPerBase": 12,
+    "minBases": 2,
+    "minLevel": 3,
+    "maxLevel": 10,
+    "levelPerTiles": 10,
+    "troopsPerLevel": {
+      "axeman": 5,
+      "swordsman": 3
+    },
+    "troopRegenHours": 10,
+    "stockPerLevel": {
+      "wood": 200,
+      "stone": 100,
+      "iron": 200
+    },
+    "productionPerLevelPerHour": {
+      "wood": 10,
+      "stone": 5,
+      "iron": 10
+    },
+    "raidShare": 0.4,
+    "rangeTiles": 40,
+    "maxRaidsPerTownPerDay": 2,
+    "shipMinutesPerTile": 6,
+    "riskRangeTiles": 12,
+    "routeRiskPerBase": 0.25,
+    "routeRiskMax": 0.6,
+    "cargoLossFraction": 0.3,
+    "squadShare": 0.2
   }
 }
 ''',
@@ -154,7 +226,8 @@ const Map<String, String> contentFiles = <String, String>{
           "perLevel": 0.01
         }
       },
-      "placement": "any"
+      "placement": "any",
+      "outposts": true
     },
     {
       "id": "academy",
@@ -257,7 +330,8 @@ const Map<String, String> contentFiles = <String, String>{
           "perLevel": 0.05
         }
       },
-      "placement": "any"
+      "placement": "any",
+      "outposts": true
     },
     {
       "id": "chapel",
@@ -390,7 +464,8 @@ const Map<String, String> contentFiles = <String, String>{
           "town_hall": 2
         }
       },
-      "effects": {}
+      "effects": {},
+      "outposts": true
     },
     {
       "id": "shipyard",
@@ -463,6 +538,79 @@ const Map<String, String> contentFiles = <String, String>{
           "perLevel": 12
         },
         "winePerHour": {
+          "base": 0,
+          "perLevel": 2
+        }
+      }
+    },
+    {
+      "id": "market",
+      "name": {
+        "en": "Market"
+      },
+      "description": {
+        "en": "Travelling merchants trade here for gold, at prices that rise when you buy and fall when you sell. Each level carries more per trade and allows one more trade route from this town."
+      },
+      "slot": 11,
+      "placement": "any",
+      "maxLevel": 20,
+      "cost": {
+        "base": {
+          "wood": 300,
+          "stone": 200
+        },
+        "factor": 1.3
+      },
+      "time": {
+        "baseSeconds": 900,
+        "factor": 1.25
+      },
+      "requires": {
+        "buildings": {
+          "town_hall": 3
+        }
+      },
+      "effects": {
+        "tradeCapacity": {
+          "base": 0,
+          "perLevel": 400
+        },
+        "tradeRoutes": {
+          "base": 0,
+          "perLevel": 1
+        }
+      }
+    },
+    {
+      "id": "watchtower",
+      "name": {
+        "en": "Watchtower"
+      },
+      "description": {
+        "en": "Spots raiders earlier and sees further over land and sea. Outposts can build one too."
+      },
+      "slot": 12,
+      "placement": "any",
+      "outposts": true,
+      "maxLevel": 10,
+      "cost": {
+        "base": {
+          "wood": 200,
+          "stone": 150
+        },
+        "factor": 1.35
+      },
+      "time": {
+        "baseSeconds": 600,
+        "factor": 1.3
+      },
+      "requires": {},
+      "effects": {
+        "warningHours": {
+          "base": 0,
+          "perLevel": 0.5
+        },
+        "revealBonus": {
           "base": 0,
           "perLevel": 2
         }

@@ -250,12 +250,18 @@ class _TownSiteSheet extends StatelessWidget {
             Text(l10n.distanceTiles(distance.toStringAsFixed(1))),
             if (island != null) Text(l10n.bySeaHint, style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 8),
-            if (!site.outpostOnly) ...[
-              Text(l10n.foundTownCost(
-                formatAmount(game.balance.foundTownGold, context.lang),
-                '${game.state.towns.length + game.settlersUnderway}',
-                '${game.maxTowns}',
-              )),
+            ...[
+              Text(site.outpostOnly
+                  ? l10n.outpostCost(
+                      formatAmount(game.balance.outpostGold, context.lang),
+                      '${game.outpostCount + game.outpostsUnderway}',
+                      '${game.balance.maxOutposts}',
+                    )
+                  : l10n.foundTownCost(
+                      formatAmount(game.balance.foundTownGold, context.lang),
+                      '${game.townCount + game.settlersUnderway}',
+                      '${game.maxTowns}',
+                    )),
               const SizedBox(height: 12),
               FilledButton.icon(
                 icon: const Icon(Icons.home_work),
@@ -268,7 +274,7 @@ class _TownSiteSheet extends StatelessWidget {
                     builder: (_) => SendTroopsSheet(targetId: siteId, mission: Mission.settle),
                   );
                 },
-                label: Text(l10n.foundTownHere),
+                label: Text(site.outpostOnly ? l10n.foundOutpostHere : l10n.foundTownHere),
               ),
             ],
           ],
@@ -308,7 +314,8 @@ class CampSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l10n.campLevel('${camp.level}'), style: Theme.of(context).textTheme.headlineSmall),
+            Text(names.place(camp.id), style: Theme.of(context).textTheme.headlineSmall),
+            if (camp.pirate) Text(l10n.pirateBaseBody, style: Theme.of(context).textTheme.bodySmall),
             if (island != null) Text(island),
             Text(route.ok
                 ? l10n.tilesAndTime(distance.toStringAsFixed(1), formatDuration(route.duration))

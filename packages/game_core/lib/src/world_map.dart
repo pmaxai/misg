@@ -280,7 +280,21 @@ class WorldMap {
     final a = from.$2 * width + from.$1;
     final b = to.$2 * width + to.$1;
     final key = a < b ? a * width * height + b : b * width * height + a;
-    return _seaDistances.putIfAbsent(key, () => seaPath(from, to)?.distance);
+    return _seaDistances.putIfAbsent(key, () => seaRoute(from, to)?.distance);
+  }
+
+  final Map<int, ({double distance, List<(int, int)> tiles})?> _seaRoutes = {};
+
+  /// Like [seaPath], but remembers the last routes asked for.
+  ({double distance, List<(int, int)> tiles})? seaRoute((int, int) from, (int, int) to) {
+    final key = (from.$2 * width + from.$1) * width * height + to.$2 * width + to.$1;
+    if (_seaRoutes.containsKey(key)) {
+      return _seaRoutes[key];
+    }
+    if (_seaRoutes.length > 256) {
+      _seaRoutes.clear();
+    }
+    return _seaRoutes[key] = seaPath(from, to);
   }
 
   /// The tiles of the shortest sea route (A*), or null when there is none.

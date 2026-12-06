@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
@@ -408,9 +410,15 @@ void main() {
       final game = newGame();
       final spawn = game.state.nextBarbarianRaidAt;
       final during = game.viewAt(spawn);
-      expect(during.incomingAttacks, hasLength(1));
-      final attack = during.incomingAttacks.single;
+      final attack = barbarianRaid(during);
       expect(attack.toId, 't1');
+      final warning = during.warningMs(firstTown(during));
+      expect(during.spottedAt(attack), math.max(attack.departAt, attack.arriveAt - warning));
+      if (attack.arriveAt - spawn > warning) {
+        expect(during.isSpotted(attack), isFalse);
+      }
+      final spotted = game.viewAt(during.spottedAt(attack));
+      expect(spotted.incomingAttacks.map((m) => m.id), contains(attack.id));
       final after = game.viewAt(attack.arriveAt);
       final report = after.state.reports.first;
       expect(report.kind, ReportKind.defense);
@@ -424,7 +432,7 @@ void main() {
       firstTown(game).units['swordsman'] = 200;
       game.state.gold = 1e9;
       final spawn = game.state.nextBarbarianRaidAt;
-      final attack = game.viewAt(spawn).incomingAttacks.single;
+      final attack = barbarianRaid(game.viewAt(spawn));
       final after = game.viewAt(attack.arriveAt);
       expect(after.state.reports.first.attackerWon, isFalse);
       expect(after.state.reports.first.loot, isEmpty);

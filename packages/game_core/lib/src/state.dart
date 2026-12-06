@@ -100,6 +100,7 @@ class Town {
     this.growthPerHour = 0,
     Map<String, double>? productionPerHour,
     this.wineServed = false,
+    this.outpost = false,
   })  : workers = workers ?? {},
         ships = ships ?? {},
         shipQueue = shipQueue ?? [],
@@ -130,6 +131,7 @@ class Town {
         growthPerHour: r.optNumber('growthPerHour', 0),
         productionPerHour: _doubles(r, 'productionPerHour'),
         wineServed: r.optBool('wineServed', false),
+        outpost: r.optBool('outpost', false),
       );
 
   final String id;
@@ -166,6 +168,9 @@ class Town {
   /// Whether the tavern had wine to pour at the last boundary (ECO-03).
   bool wineServed;
 
+  /// An outpost: no citizens, a few buildings, a yield from its island (SEA-05).
+  final bool outpost;
+
   int level(String buildingId) => buildings[buildingId] ?? 0;
 
   int get totalWorkers => workers.values.fold(0, (a, b) => a + b);
@@ -192,6 +197,7 @@ class Town {
         if (shipQueue.isNotEmpty) 'shipQueue': [for (final o in shipQueue) o.toJson()],
         'growthPerHour': growthPerHour,
         if (wineServed) 'wineServed': true,
+        if (outpost) 'outpost': true,
         'productionPerHour': {for (final e in productionPerHour.entries) e.key: e.value},
       };
 }
@@ -242,6 +248,7 @@ class CampState {
     required this.stock,
     required this.lastUpdate,
     this.razed = false,
+    this.pirate = false,
   });
 
   factory CampState.fromJson(JsonReader r) => CampState(
@@ -254,6 +261,7 @@ class CampState {
         stock: _doubles(r, 'stock'),
         lastUpdate: r.integer('lastUpdate'),
         razed: r.optBool('razed', false),
+        pirate: r.optBool('pirate', false),
       );
 
   final String id;
@@ -266,6 +274,9 @@ class CampState {
   int lastUpdate;
   bool razed;
 
+  /// A pirate base rather than a barbarian camp (MAP-08).
+  final bool pirate;
+
   Map<String, Object?> toJson() => {
         'id': id,
         'region': regionId,
@@ -276,6 +287,7 @@ class CampState {
         'stock': {for (final e in stock.entries) e.key: e.value},
         'lastUpdate': lastUpdate,
         if (razed) 'razed': true,
+        if (pirate) 'pirate': true,
       };
 }
 
@@ -414,6 +426,9 @@ enum ReportKind {
 
   /// An explorer came back from charting the sea.
   expedition,
+
+  /// Pirates attacked a convoy (attackerWon: they took part of the cargo).
+  convoy,
 }
 
 /// A battle or scouting report (MIL-03).
@@ -518,6 +533,57 @@ class Report {
       };
 }
 
+/// Goods shipped again and again between two of the player's towns (SEA-06).
+class TradeRoute {
+  TradeRoute({
+    required this.id,
+    required this.fromId,
+    required this.toId,
+    required this.goods,
+    required this.intervalMs,
+    required this.nextAt,
+    Map<String, int>? escort,
+    this.lastError,
+  }) : escort = escort ?? {};
+
+  factory TradeRoute.fromJson(JsonReader r) => TradeRoute(
+        id: r.string('id'),
+        fromId: r.string('from'),
+        toId: r.string('to'),
+        goods: _ints(r, 'goods'),
+        intervalMs: r.integer('interval'),
+        nextAt: r.integer('next'),
+        escort: _ints(r, 'escort'),
+        lastError: r.optString('lastError'),
+      );
+
+  final String id;
+  final String fromId;
+  final String toId;
+  final Map<String, int> goods;
+  final int intervalMs;
+  int nextAt;
+
+  /// Troops that sail with every shipment to fight off pirates.
+  final Map<String, int> escort;
+
+  /// Why the last shipment could not leave (a CommandError name), or null.
+  String? lastError;
+
+  bool get paused => lastError != null;
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'from': fromId,
+        'to': toId,
+        'goods': numbersToJson(goods),
+        'interval': intervalMs,
+        'next': nextAt,
+        if (escort.isNotEmpty) 'escort': numbersToJson(escort),
+        if (lastError != null) 'lastError': lastError,
+      };
+}
+
 /// The complete, savable state of one world.
 class WorldState {
   WorldState({
@@ -547,7 +613,14 @@ class WorldState {
     this.capitalId = '',
     this.revealed,
     this.revealCount = 0,
-  })  : technologies = technologies ?? {},
+    List<TradeRoute>? tradeRoutes,
+    Map<String, double>? marketPressure,
+    this.marketPressureAt = 0,
+    this.nextPirateRaidAt = 0,
+    this.piratesPlaced = false,
+  })  : tradeRoutes = tradeRoutes ?? [],
+        marketPressure = marketPressure ?? {},
+        technologies = technologies ?? {},
         towns = towns ?? {},
         sites = sites ?? {},
         camps = camps ?? {},
@@ -583,6 +656,11 @@ class WorldState {
       capitalId: r.optString('capital') ?? (r.objects('towns').isEmpty ? '' : r.objects('towns').first.string('id')),
       revealed: r.has('revealed') ? base64Decode(r.string('revealed')) : null,
       revealCount: r.optInt('revealCount', 0),
+      tradeRoutes: r.has('tradeRoutes') ? [for (final o in r.objects('tradeRoutes')) TradeRoute.fromJson(o)] : null,
+      marketPressure: _doubles(r, 'marketPressure'),
+      marketPressureAt: r.optInt('marketPressureAt', 0),
+      nextPirateRaidAt: r.optInt('nextPirateRaidAt', 0),
+      piratesPlaced: r.optBool('piratesPlaced', false),
     );
   }
 
@@ -629,6 +707,18 @@ class WorldState {
   /// Grows whenever more of the map is charted, so maps know to redraw.
   int revealCount;
 
+  final List<TradeRoute> tradeRoutes;
+
+  /// How far each market price is pushed up (positive) or down by the
+  /// player's trading, as of [marketPressureAt]; it fades with time.
+  final Map<String, double> marketPressure;
+  int marketPressureAt;
+
+  int nextPirateRaidAt;
+
+  /// Whether pirate bases have been placed in this world.
+  bool piratesPlaced;
+
   /// Returns a fresh id with [prefix], such as `t3` or `m12`.
   String newId(String prefix) => '$prefix${nextId++}';
 
@@ -659,6 +749,11 @@ class WorldState {
         'capital': capitalId,
         if (revealed != null) 'revealed': base64Encode(revealed!),
         'revealCount': revealCount,
+        if (tradeRoutes.isNotEmpty) 'tradeRoutes': [for (final r in tradeRoutes) r.toJson()],
+        if (marketPressure.isNotEmpty) 'marketPressure': {for (final e in marketPressure.entries) e.key: e.value},
+        if (marketPressureAt != 0) 'marketPressureAt': marketPressureAt,
+        'nextPirateRaidAt': nextPirateRaidAt,
+        if (piratesPlaced) 'piratesPlaced': true,
       };
 
   /// A deep copy.

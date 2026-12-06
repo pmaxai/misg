@@ -10,6 +10,7 @@ import '../game/game_scope.dart';
 import 'common.dart';
 import 'empire_page.dart';
 import 'names.dart';
+import 'trade_sections.dart';
 
 /// The town: isometric view, construction, citizens, sites and buildings.
 class TownTab extends StatefulWidget {
@@ -64,10 +65,14 @@ class _TownTabState extends State<TownTab> {
             ),
           ),
         ),
-        const _FirstStepsSection(),
+        if (!town.outpost) const _FirstStepsSection(),
         const _ConstructionSection(),
-        const _CitizensSection(),
-        const _SitesSection(),
+        if (town.outpost) const _OutpostSection() else ...[
+          const _CitizensSection(),
+          const _SitesSection(),
+        ],
+        if (town.level('market') > 0) const MarketSection(),
+        if (town.level('market') > 0 || view.routesFrom(town).isNotEmpty) const TradeRoutesSection(),
         const _BuildingsSection(),
       ],
     );
@@ -89,6 +94,7 @@ class _TownHeader extends StatelessWidget {
     final l10n = context.l10n;
     final towns = game.state.towns.values.toList();
     final corruption = game.corruption(town);
+    final threat = game.pirateThreat()[town.id];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
       child: Row(
@@ -110,12 +116,20 @@ class _TownHeader extends StatelessWidget {
                 ),
                 Text(
                   [
-                    l10n.happiness(happiness.total.round().toString()),
-                    l10n.growthPerHour(formatRate(town.growthPerHour, context.lang)),
+                    if (town.outpost) l10n.outpost,
+                    if (!town.outpost) ...[
+                      l10n.happiness(happiness.total.round().toString()),
+                      l10n.growthPerHour(formatRate(town.growthPerHour, context.lang)),
+                    ],
                     if (corruption > 0) l10n.corruptionValue((corruption * 100).round().toString()),
                   ].join(' · '),
                   style: theme.textTheme.bodySmall,
                 ),
+                if (threat != null)
+                  Text(
+                    l10n.pirateThreat(threat.perDay.toStringAsFixed(1)),
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+                  ),
               ],
             ),
           ),
@@ -167,6 +181,27 @@ class _TownHeader extends StatelessWidget {
     if (name != null && context.mounted) {
       reportResult(context, controller.run((t) => RenameTownCommand(t, controller.town.id, name)));
     }
+  }
+}
+
+/// What an outpost yields (SEA-05).
+class _OutpostSection extends StatelessWidget {
+  const _OutpostSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = GameScope.of(context);
+    final game = controller.view;
+    final town = controller.town;
+    final l10n = context.l10n;
+    final names = Names(l10n, context.lang, game);
+    return Section(
+      title: l10n.outpost,
+      children: [
+        Text(l10n.outpostBody(formatAmount(game.balance.outpostProductionPerSitePerHour * game.state.speed, context.lang))),
+        if (names.islandInfo(town.regionId) case final info?) Text(info, style: Theme.of(context).textTheme.bodySmall),
+      ],
+    );
   }
 }
 
@@ -473,6 +508,14 @@ class _BuildingSheet extends StatelessWidget {
       'shipyard' => l10n.effectShipyard(
           ((1 - def.effect(BuildingEffects.shipbuildTime, level, fallback: 1)) * 100).round().toString()),
       'port' => l10n.effectPort,
+      'market' => l10n.effectMarket(
+          formatAmount(def.effect(BuildingEffects.tradeCapacity, level), lang),
+          formatAmount(def.effect(BuildingEffects.tradeRoutes, level), lang),
+        ),
+      'watchtower' => l10n.effectWatchtower(
+          (game.balance.raidWarningHours + def.effect(BuildingEffects.warningHours, level)).toStringAsFixed(1),
+          formatAmount(def.effect(BuildingEffects.revealBonus, level), lang),
+        ),
       _ => '',
     };
   }

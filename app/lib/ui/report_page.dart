@@ -23,6 +23,8 @@ class ReportPage extends StatelessWidget {
       return Scaffold(appBar: AppBar());
     }
     final theme = Theme.of(context);
+    final battle =
+        report.kind == ReportKind.raid || report.kind == ReportKind.defense || report.kind == ReportKind.convoy;
 
     Widget side(String title, String who, Map<String, int> units, Map<String, int> losses) => Section(
           title: '$title · $who',
@@ -56,15 +58,26 @@ class ReportPage extends StatelessWidget {
             child: Text(
               [
                 l10n.timeAgo(formatDuration(game.now - report.time)),
-                if (report.kind != ReportKind.scout) l10n.luckValue((report.luck * 100).toStringAsFixed(1)),
+                if (battle) l10n.luckValue((report.luck * 100).toStringAsFixed(1)),
                 if (report.kind == ReportKind.defense) l10n.wallValue('${report.wallLevel}'),
               ].join(' · '),
             ),
           ),
           side(l10n.attackerSide, names.place(report.attackerId), report.attackerUnits, report.attackerLosses),
-          if (report.kind != ReportKind.scout)
+          if (battle)
             side(l10n.defenderSide, names.place(report.defenderId), report.defenderUnits, report.defenderLosses),
-          if (report.kind != ReportKind.scout)
+          if (report.kind == ReportKind.expedition)
+            Section(
+              title: names.reportTitle(report),
+              children: [
+                Text(report.discovered.isEmpty
+                    ? l10n.reportNoIslands
+                    : l10n.reportIslands('${report.discovered.length}')),
+                for (final id in report.discovered)
+                  if (names.islandInfo(id) case final info?) Text('• $info'),
+              ],
+            ),
+          if (battle)
             Section(
               title: l10n.lootTitle,
               children: [
