@@ -38,6 +38,13 @@ void main() {
     expect(find.text('Construction'), findsOneWidget);
     expect(find.text('Nothing is being built.'), findsOneWidget);
 
+    await tester.tap(find.text('Map'));
+    await settle(tester);
+    expect(find.byTooltip('My town'), findsOneWidget);
+    await tester.tap(find.byTooltip('+'));
+    await tester.tap(find.byTooltip('My town'));
+    await settle(tester);
+
     await tester.tap(find.text('Army'));
     await settle(tester);
     expect(find.text('Troops at home'), findsOneWidget);

@@ -202,6 +202,7 @@ class GameController extends ChangeNotifier with WidgetsBindingObserver {
     _view = null;
     worldId = null;
     settings.lastWorldId = null;
+    notifyListeners();
     await services.settingsStore.save(settings);
     await refreshWorlds();
   }
@@ -214,6 +215,7 @@ class GameController extends ChangeNotifier with WidgetsBindingObserver {
       _view = null;
       worldId = null;
       settings.lastWorldId = null;
+      notifyListeners();
       await services.settingsStore.save(settings);
     }
     await services.saves.delete(id);
