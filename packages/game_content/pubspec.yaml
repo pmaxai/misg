@@ -1,0 +1,10 @@
+name: game_content
+description: Spear & Sail content data (buildings, units, research, balance) and its JSON schemas.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.5.0
+
+dev_dependencies:
+  lints: '>=5.0.0 <7.0.0'

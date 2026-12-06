@@ -1,0 +1,170 @@
+name: CI
+
+# Every push is analysed, tested and built. A push whose commit message contains
+# [testflight], and every push to main, also signs the iOS app and uploads it to
+# TestFlight. Results are posted as annotations so they can be read without the log.
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_CHANNEL: stable
+  FLUTTER_VERSION: '3.x'
+
+jobs:
+  bootstrap:
+    name: Platform folders
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      created: ${{ steps.create.outputs.created }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Generate iOS and macOS folders when missing
+        id: create
+        run: |
+          if [ -d app/ios ]; then
+            echo "created=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          cd app
+          tool_out=$(flutter create --org com.antalyse --project-name misg --platforms ios,macos --no-pub . 2>&1) || { echo "$tool_out"; python3 ../tool/ci/annotate_tail.py "flutter create" <(echo "$tool_out"); exit 1; }
+          echo "$tool_out"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ios macos .metadata
+          git commit -m "chore: generate iOS and macOS platform folders with flutter create"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+          echo "created=true" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Platform folders::Generated ios/ and macos/ and pushed them to ${GITHUB_REF_NAME}."
+
+  apple:
+    name: App Store Connect check
+    runs-on: ubuntu-latest
+    outputs:
+      app_exists: ${{ steps.check.outputs.app_exists }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet pyjwt cryptography requests
+      - id: check
+        run: python3 tool/ci/apple_check.py
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID || vars.APPLE_TEAM_ID }}
+          CI_KEYCHAIN_PASSWORD: ${{ secrets.CI_KEYCHAIN_PASSWORD }}
+
+  core:
+    name: Core and content
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Content matches its schema
+        run: |
+          pip install --quiet jsonschema
+          python3 tool/validate_content.py
+      - name: Generated content file is up to date
+        run: python3 tool/embed_content.py --check
+      - name: game_core stays pure Dart
+        run: python3 tool/ci/check_pure_dart.py
+      - name: Get packages
+        run: tool/ci/step.sh "pub get (core)" bash -c "cd packages/game_content && dart pub get && cd ../game_core && dart pub get"
+      - name: Analyze
+        run: |
+          set +e
+          python3 tool/ci/analyze.py packages/game_content packages/game_content; a=$?
+          python3 tool/ci/analyze.py packages/game_core packages/game_core; b=$?
+          exit $(( a || b ))
+      - name: Test with coverage
+        working-directory: packages/game_core
+        run: |
+          set +e
+          dart test --coverage=coverage --reporter expanded --file-reporter json:test-report.json
+          status=$?
+          python3 ../../tool/ci/test_report.py "Core tests" test-report.json || status=1
+          exit $status
+      - name: Coverage at least 90%
+        working-directory: packages/game_core
+        run: |
+          dart pub global activate coverage > /dev/null
+          ../../tool/ci/step.sh "format_coverage" dart pub global run coverage:format_coverage --lcov --in=coverage --out=coverage/lcov.info --report-on=lib --package=.
+          python3 ../../tool/ci/coverage_check.py coverage/lcov.info 90
+
+  app:
+    name: App analyze and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Get packages
+        working-directory: app
+        run: ../tool/ci/step.sh "flutter pub get" flutter pub get
+      - name: Report versions
+        run: python3 tool/ci/versions.py
+      - name: Generate localizations
+        working-directory: app
+        run: ../tool/ci/step.sh "flutter gen-l10n" flutter gen-l10n
+      - name: Analyze
+        run: python3 tool/ci/analyze.py app app
+      - name: Test
+        working-directory: app
+        run: |
+          set +e
+          flutter test --reporter expanded --file-reporter json:test-report.json
+          status=$?
+          python3 ../tool/ci/test_report.py "App tests" test-report.json || status=1
+          exit $status
+
+  ios:
+    name: iOS build
+    needs: [bootstrap, apple, core, app]
+    if: needs.bootstrap.outputs.created != 'true'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      UPLOAD: ${{ github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[testflight]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Get packages
+        working-directory: app
+        run: ../tool/ci/step.sh "flutter pub get (ios)" flutter pub get
+      - name: Unsigned build
+        if: env.UPLOAD != 'true'
+        working-directory: app
+        run: ../tool/ci/step.sh "flutter build ios" flutter build ios --release --no-codesign --dart-define=DEV_TOOLS=true
+      - name: Signed archive and TestFlight upload
+        if: env.UPLOAD == 'true'
+        run: tool/ci/testflight.sh
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID || vars.APPLE_TEAM_ID }}
