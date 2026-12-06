@@ -2,7 +2,7 @@
 // Do not edit by hand: change the JSON files and run the script again.
 
 /// Short hash of all content files. Saves record it to spot content changes.
-const String contentVersion = '5694cc863ebb';
+const String contentVersion = '430523243281';
 
 /// Raw JSON text of every content file, keyed by file name without extension.
 const Map<String, String> contentFiles = <String, String>{
@@ -33,7 +33,7 @@ const Map<String, String> contentFiles = <String, String>{
     "perTown": 0.08,
     "max": 0.6
   },
-  "taxPerIdleCitizenPerHour": 3,
+  "taxPerIdleCitizenPerHour": 2,
   "scholarUpkeepPerHour": 2,
   "researchPerScholarPerHour": 1,
   "baseProductionPerHour": {

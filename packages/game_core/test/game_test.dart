@@ -85,13 +85,14 @@ void main() {
 
     test('idle citizens pay taxes and scholars cost gold', () {
       final game = newGame();
-      expect(game.state.goldPerHour, 40 * 3);
+      final tax = game.balance.taxPerIdleCitizenPerHour;
+      expect(game.state.goldPerHour, 40 * tax);
       final later = game.viewAt(t0 + hour);
-      expect(later.state.gold, greaterThan(700));
+      expect(later.state.gold, greaterThan(600 + 39 * tax));
       firstTown(game).buildings['academy'] = 1;
       expect(game.scholarCap(firstTown(game)), 8);
       expect(game.execute(SetScholarsCommand(t0, 't1', 8)).ok, isTrue);
-      expect(game.state.goldPerHour, 32 * 3 - 8 * 2);
+      expect(game.state.goldPerHour, 32 * tax - 8 * game.balance.scholarUpkeepPerHour);
       expect(game.state.researchPerHour, 8);
       expect(game.execute(SetScholarsCommand(t0, 't1', 9)).error, CommandError.tooManyScholars);
       expect(game.execute(SetScholarsCommand(t0, 't1', -1)).error, CommandError.invalidCount);

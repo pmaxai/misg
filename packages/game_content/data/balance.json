@@ -24,7 +24,7 @@
     "perTown": 0.08,
     "max": 0.6
   },
-  "taxPerIdleCitizenPerHour": 3,
+  "taxPerIdleCitizenPerHour": 2,
   "scholarUpkeepPerHour": 2,
   "researchPerScholarPerHour": 1,
   "baseProductionPerHour": {

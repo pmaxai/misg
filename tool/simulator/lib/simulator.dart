@@ -355,6 +355,28 @@ class Bot {
     return want;
   }
 
+  /// What the capital keeps back for the voyage once it can found towns:
+  /// a cog and settlers come before more buildings.
+  Map<String, int> _voyageReserve(Town town) {
+    if (!game.isCapital(town) || town.level('palace') < 1 || town.level('shipyard') < 1 || !_wantsSettlers()) {
+      return const {};
+    }
+    final reserve = <String, int>{};
+    void add(Map<String, int> cost) {
+      for (final e in cost.entries) {
+        reserve[e.key] = (reserve[e.key] ?? 0) + e.value;
+      }
+    }
+
+    if (_cogs() == 0) {
+      add(game.content.ship('cog').cost);
+    }
+    if ((town.units['settlers'] ?? 0) == 0 && !town.recruitQueue.any((o) => o.unitId == 'settlers')) {
+      add(game.content.unit('settlers').cost);
+    }
+    return reserve;
+  }
+
   void _build(Town town, int t) {
     if (town.buildQueue.isNotEmpty) {
       return;
@@ -363,7 +385,13 @@ class Bot {
     if (next == null) {
       return;
     }
-    if (game.checkBuild(town, next.$1) == null) {
+    if (game.checkBuild(town, next.$1) != null) {
+      return;
+    }
+    final cost = game.content.building(next.$1).costFor(town.level(next.$1) + 1);
+    final reserve = _voyageReserve(town);
+    final keeps = reserve.entries.every((e) => (town.resources[e.key] ?? 0) - (cost[e.key] ?? 0) >= e.value);
+    if (reserve.isEmpty || keeps) {
       _run(BuildCommand(t, town.id, next.$1), t, 'build ${next.$1} ${town.level(next.$1) + 1} in ${town.name}');
     }
   }
@@ -436,12 +464,11 @@ class Bot {
     }
   }
 
-  /// Puts spare wood into full sites so they take more workers (ECO-04).
+  /// Puts wood into full sites so they take more workers (ECO-04). Sites
+  /// grow along with the town hall; beyond that only spare wood goes in.
   void _donate(Town town, int t) {
-    final spare = (town.resources['wood'] ?? 0) - (_savings(town)['wood'] ?? 0) - 100;
-    if (spare < 50) {
-      return;
-    }
+    final wood = town.resources['wood'] ?? 0;
+    final saving = (_savings(town)['wood'] ?? 0) + (_voyageReserve(town)['wood'] ?? 0);
     for (final site in game.sitesOf(town)) {
       if (site.upgradeEndsAt != null) {
         continue;
@@ -452,6 +479,11 @@ class Bot {
       }
       final def = game.content.site(site.defId);
       if (site.level >= def.maxLevel) {
+        continue;
+      }
+      final behind = site.level < math.max(2, town.level('town_hall'));
+      final spare = behind ? wood - 0.5 * saving - 50 : wood - saving - 100;
+      if (spare < 50) {
         continue;
       }
       final needed = def.woodFor(site.level + 1) - site.donated;
