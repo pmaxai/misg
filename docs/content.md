@@ -21,7 +21,7 @@ building that does not exist.
 | `ships.json` | Ships: speed, troop places, cargo, cost in resources and gold, upkeep, build time, how far a voyage charts the fog |
 | `research.json` | Research branches and technologies with costs, prerequisites, effects |
 | `balance.json` | Global numbers: start values, taxes, happiness, ticks, raids, luck, founding towns, corruption, fog radii, caravan speed |
-| `barbarians.json` | Barbarian camps: troops and stock per level, regeneration, raids |
+| `barbarians.json` | Barbarian camps and pirate bases: troops and stock per level, regeneration, raids, convoy risk |
 | `world.json` | World sizes and island counts |
 
 ## Formulas
@@ -52,3 +52,22 @@ building that does not exist.
   has wine. With too little wine it stops pouring until a tick's worth is in store.
 - Map generator version 2 (worlds created from M2 on) puts the capital on the coast.
   Older worlds keep generator version 1, so their map never changes.
+- Pirates (MAP-08, MIL-09): one base per 12 islands (at least 2) on the islands furthest
+  from the capital, level 3 to 10 by distance. A coastal town within 40 sea tiles of a
+  base is raided up to 2 times a day at 1× right next to it, falling to 0 at 40 tiles.
+  Bases regrow troops in 10 hours and can be raided back by sea.
+- Convoys (SEA-07): a sea route passing within 12 tiles of an active base has a 25%
+  attack risk per base, at most 60%. Pirates take 30% of the cargo unless the escort
+  wins the fight against a fifth of the base's troops.
+- Trade routes (SEA-06): each market level allows one route from that town; a route
+  ships every 30 minutes or more and waits, showing why, when goods, cogs or escort
+  are missing.
+- Market (SEA-08): merchants pay or charge the base price ±25%. Every 5,000 units
+  bought (sold) push the price 100% up (down), from −50% to +200%; the push halves
+  every 24 hours. Each market level carries 400 units per trade.
+- Outposts (SEA-05): settlers and 300 gold found one on an outpost site; at most 4.
+  No citizens; each resource site of the island yields 6 per hour. Outposts may have
+  a port, warehouse, wall and watchtower (the requirements call them dock, storehouse
+  and palisade). Staging troops in outposts and "sea range" are not built yet.
+- Watchtower: raiders are spotted 1 hour before they arrive, plus half an hour per
+  watchtower level; each level also sees 2 tiles further.
