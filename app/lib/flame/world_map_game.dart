@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flame/components.dart';
-import 'package:flame/game.dart';
+import 'package:flame/game.dart' hide Game;
 import 'package:game_core/game_core.dart';
 
 import '../game/art.dart';

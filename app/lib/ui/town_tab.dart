@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flame/game.dart';
+import 'package:flame/game.dart' hide Game;
 import 'package:game_core/game_core.dart';
 import 'package:material_ui/material_ui.dart';
 

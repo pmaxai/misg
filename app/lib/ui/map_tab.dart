@@ -1,4 +1,4 @@
-import 'package:flame/game.dart';
+import 'package:flame/game.dart' hide Game;
 import 'package:flutter/gestures.dart';
 import 'package:game_core/game_core.dart';
 import 'package:material_ui/material_ui.dart';
