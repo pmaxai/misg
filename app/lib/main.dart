@@ -1,31 +1,23 @@
-import 'package:flutter_localizations/flutter_localizations.dart' show GlobalWidgetsLocalizations;
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:game_content/game_content.dart';
+import 'package:game_core/game_core.dart';
 
-import 'l10n/app_localizations.dart';
+import 'game/art.dart';
+import 'game/game_controller.dart';
+import 'services/services.dart';
+import 'ui/app.dart';
 
-void main() {
-  runApp(const SpearAndSailApp());
-}
-
-/// Root widget of Spear & Sail.
-class SpearAndSailApp extends StatelessWidget {
-  const SpearAndSailApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ],
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: Center(child: Text(AppLocalizations.of(context).appTitle)),
-        ),
-      ),
-    );
-  }
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final content = GameContent.parse(contentFiles, version: contentVersion);
+  final art = ArtCatalog.fromJson(await rootBundle.loadString('assets/art/manifest.json'));
+  final services = Services(
+    saves: await FileSaveStore.open(),
+    settingsStore: await FileSettingsStore.open(),
+    notifications: LocalNotificationService(),
+  );
+  final controller = GameController(content: content, services: services);
+  runApp(SpearAndSailApp(controller: controller, art: art));
+  await controller.start();
 }

@@ -1,5 +1,783 @@
 {
   "@@locale": "en",
   "appTitle": "Spear & Sail",
-  "@appTitle": {"description": "Name of the game"}
+  "tabTown": "Town",
+  "tabMap": "Map",
+  "tabArmy": "Army",
+  "tabResearch": "Research",
+  "tabMore": "More",
+  "citizens": "Citizens",
+  "ok": "OK",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "save": "Save",
+  "close": "Close",
+  "worldsTitle": "Your worlds",
+  "worldsEmpty": "Found your first village to begin.",
+  "newWorld": "New world",
+  "worldName": "World name",
+  "worldNameDefault": "My realm",
+  "worldSpeed": "World speed",
+  "speedValue": "{speed}× speed",
+  "@speedValue": {
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "worldSize": "World size",
+  "sizeSmall": "Small",
+  "sizeMedium": "Medium",
+  "sizeLarge": "Large",
+  "seedLabel": "Seed (optional)",
+  "createWorld": "Found the realm",
+  "worldLimit": "You can play up to {count} worlds at once. Delete one to start another.",
+  "@worldLimit": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "worldSummary": "{speed}× speed · {size} · day {day}",
+  "@worldSummary": {
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteWorldTitle": "Delete {name}?",
+  "@deleteWorldTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteWorldBody": "This world and all its progress are gone for good.",
+  "loading": "Loading…",
+  "happiness": "Happiness {value}",
+  "@happiness": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "growthPerHour": "{value} citizens per hour",
+  "@growthPerHour": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "citizensOf": "{current} of {cap} citizens",
+  "@citizensOf": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "cap": {
+        "type": "String"
+      }
+    }
+  },
+  "idleCitizens": "{count} idle, paying taxes",
+  "@idleCitizens": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "workers": "Workers",
+  "scholars": "Scholars",
+  "scholarsOf": "{count} of {max} scholars",
+  "@scholarsOf": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "noAcademy": "Build an academy to train scholars.",
+  "construction": "Construction",
+  "nothingBuilding": "Nothing is being built.",
+  "finishesIn": "Ready in {time}",
+  "@finishesIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "buildings": "Buildings",
+  "levelValue": "Level {level}",
+  "@levelValue": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "notBuilt": "Not built yet",
+  "upgradeTo": "Upgrade to level {level}",
+  "@upgradeTo": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "buildFirst": "Build",
+  "maxLevelReached": "Maximum level reached",
+  "requiresList": "Requires {list}",
+  "@requiresList": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "buildTime": "Build time {time}",
+  "@buildTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "resourceSites": "Resource sites",
+  "siteLevel": "{name} · level {level}",
+  "@siteLevel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "workersOf": "{count} of {max} workers",
+  "@workersOf": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "productionValue": "+{value} per hour",
+  "@productionValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "donate": "Donate wood",
+  "donateProgress": "{donated} of {needed} wood donated towards level {level}",
+  "@donateProgress": {
+    "placeholders": {
+      "donated": {
+        "type": "String"
+      },
+      "needed": {
+        "type": "String"
+      },
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "siteUpgrading": "Upgrading to level {level}, ready in {time}",
+  "@siteUpgrading": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "renameTown": "Rename town",
+  "townName": "Town name",
+  "happinessBreakdown": "Base {base} · Population {population} · Buildings {buildings} · Research {research}",
+  "@happinessBreakdown": {
+    "placeholders": {
+      "base": {
+        "type": "String"
+      },
+      "population": {
+        "type": "String"
+      },
+      "buildings": {
+        "type": "String"
+      },
+      "research": {
+        "type": "String"
+      }
+    }
+  },
+  "storageValue": "Storage {value} each, {hidden} hidden from raiders",
+  "@storageValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "hidden": {
+        "type": "String"
+      }
+    }
+  },
+  "mapMyTown": "My town",
+  "campTitle": "Barbarian camp",
+  "campLevel": "Barbarian camp · level {level}",
+  "@campLevel": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "distanceTiles": "{tiles} tiles away",
+  "@distanceTiles": {
+    "placeholders": {
+      "tiles": {
+        "type": "String"
+      }
+    }
+  },
+  "scoutAction": "Scout",
+  "raidAction": "Raid",
+  "islandUnreachable": "Islands can only be reached by ship. Ships come in the next update.",
+  "yourTown": "Your town",
+  "freeTownSite": "Free town site",
+  "outpostSite": "Outpost site",
+  "resourceSite": "{name}",
+  "@resourceSite": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lastScout": "Last scouting report: {troops}",
+  "@lastScout": {
+    "placeholders": {
+      "troops": {
+        "type": "String"
+      }
+    }
+  },
+  "noScoutYet": "Not scouted yet. Send scouts to see its troops and stock.",
+  "chooseTroops": "Choose troops",
+  "travelTime": "Travel time {time}",
+  "@travelTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "carryValue": "Can carry {value}",
+  "@carryValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "sendTroops": "Send",
+  "allUnits": "All",
+  "incomingAttacks": "Incoming attacks",
+  "arrivesIn": "Arrives in {time}",
+  "@arrivesIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "attackFrom": "Barbarians from a level {level} camp",
+  "@attackFrom": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "unitsAtHome": "Troops at home",
+  "noUnits": "No troops at home.",
+  "trainTroops": "Train troops",
+  "trainCount": "Train {count}",
+  "@trainCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "inTraining": "In training",
+  "trainingProgress": "{done} of {count} {unit}, next in {time}",
+  "@trainingProgress": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "movements": "Troops on the move",
+  "noMovements": "No troops on the move.",
+  "movementRaid": "Raid on {target}",
+  "@movementRaid": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "movementScout": "Scouts to {target}",
+  "@movementScout": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "movementReturn": "Coming home from {target}",
+  "@movementReturn": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "recall": "Recall",
+  "reports": "Reports",
+  "noReports": "No reports yet.",
+  "markAllRead": "Mark all as read",
+  "reportRaidWon": "Raid on {target} won",
+  "@reportRaidWon": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "reportRaidLost": "Raid on {target} lost",
+  "@reportRaidLost": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "reportScoutWon": "Scouted {target}",
+  "@reportScoutWon": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "reportScoutLost": "Scouting {target} failed",
+  "@reportScoutLost": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "reportDefenseWon": "{town} drove off the barbarians",
+  "@reportDefenseWon": {
+    "placeholders": {
+      "town": {
+        "type": "String"
+      }
+    }
+  },
+  "reportDefenseLost": "Barbarians raided {town}",
+  "@reportDefenseLost": {
+    "placeholders": {
+      "town": {
+        "type": "String"
+      }
+    }
+  },
+  "attackerSide": "Attacker",
+  "defenderSide": "Defender",
+  "unitsSent": "Troops",
+  "unitsLost": "Lost",
+  "lootTitle": "Loot",
+  "noLoot": "Nothing",
+  "luckValue": "Luck {value}%",
+  "@luckValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "wallValue": "Wall level {level}",
+  "@wallValue": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "scoutedTroops": "Troops in the camp",
+  "scoutedStock": "Stock in the camp",
+  "unitStats": "Attack {attack} · Defence {defense} · {speed} min per tile · Carries {carry}",
+  "@unitStats": {
+    "placeholders": {
+      "attack": {
+        "type": "String"
+      },
+      "defense": {
+        "type": "String"
+      },
+      "speed": {
+        "type": "String"
+      },
+      "carry": {
+        "type": "String"
+      }
+    }
+  },
+  "unitLocked": "Locked: {requirements}",
+  "@unitLocked": {
+    "placeholders": {
+      "requirements": {
+        "type": "String"
+      }
+    }
+  },
+  "researchPoints": "{points} research points",
+  "@researchPoints": {
+    "placeholders": {
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "perHour": "{value} per hour",
+  "@perHour": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "researchAction": "Research for {cost}",
+  "@researchAction": {
+    "placeholders": {
+      "cost": {
+        "type": "String"
+      }
+    }
+  },
+  "researched": "Researched",
+  "needsTech": "Needs {list}",
+  "@needsTech": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "seafaringSoon": "Ships, exploration and settling islands arrive with the next update.",
+  "worldSection": "This world",
+  "notificationsSection": "Notifications",
+  "notifyBuildings": "Buildings finished",
+  "notifyUnits": "Troops trained",
+  "notifyTroops": "Troops arrive or return",
+  "notifyAttacks": "Incoming attacks",
+  "notifyStorage": "Storage almost full",
+  "switchWorld": "Switch world",
+  "deleteWorld": "Delete this world",
+  "devTools": "Developer tools",
+  "warpHour": "+1 hour",
+  "warpDay": "+1 day",
+  "grantResources": "Add 5,000 of everything",
+  "showFps": "Show frame rate on the map",
+  "mapTest": "Create a large test world",
+  "aboutVersion": "Spear & Sail {version}",
+  "@aboutVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "timeWarpActive": "Clock moved forward by {time}",
+  "@timeWarpActive": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "awayTitle": "While you were away",
+  "awayBuilding": "{building} reached level {level}",
+  "@awayBuilding": {
+    "placeholders": {
+      "building": {
+        "type": "String"
+      },
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "awayUnits": "{count} {unit} finished training",
+  "@awayUnits": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "awayReports": "{count} new reports",
+  "@awayReports": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "awayNothing": "Nothing new happened.",
+  "notifBuildingDone": "{building} level {level} is finished in {town}.",
+  "@notifBuildingDone": {
+    "placeholders": {
+      "building": {
+        "type": "String"
+      },
+      "level": {
+        "type": "String"
+      },
+      "town": {
+        "type": "String"
+      }
+    }
+  },
+  "notifUnitsDone": "{count} {unit} are ready in {town}.",
+  "@notifUnitsDone": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "town": {
+        "type": "String"
+      }
+    }
+  },
+  "notifTroopsArrive": "Your troops have reached {target}.",
+  "@notifTroopsArrive": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "notifTroopsHome": "Your troops are back in {town}.",
+  "@notifTroopsHome": {
+    "placeholders": {
+      "town": {
+        "type": "String"
+      }
+    }
+  },
+  "notifAttack": "Barbarians are attacking {town}!",
+  "@notifAttack": {
+    "placeholders": {
+      "town": {
+        "type": "String"
+      }
+    }
+  },
+  "notifStorage": "{resource} storage in {town} is almost full.",
+  "@notifStorage": {
+    "placeholders": {
+      "resource": {
+        "type": "String"
+      },
+      "town": {
+        "type": "String"
+      }
+    }
+  },
+  "errUnknownTown": "That town no longer exists.",
+  "errUnknownBuilding": "Unknown building.",
+  "errMaxLevel": "Already at the maximum level.",
+  "errRequirementsMissing": "Requirements are not met yet.",
+  "errNotEnoughResources": "Not enough resources.",
+  "errQueueFull": "Something is already being built.",
+  "errNothingToCancel": "Nothing to cancel.",
+  "errUnknownSite": "Unknown resource site.",
+  "errSiteNotInRegion": "That site belongs to another region.",
+  "errTooManyWorkers": "No room for more workers at that site.",
+  "errNotEnoughCitizens": "Not enough free citizens.",
+  "errTooManyScholars": "The academy has no room for more scholars.",
+  "errSiteBusy": "The site is already being upgraded.",
+  "errUnknownTech": "Unknown technology.",
+  "errAlreadyResearched": "Already researched.",
+  "errNotEnoughResearch": "Not enough research points.",
+  "errUnknownUnit": "Unknown unit.",
+  "errInvalidCount": "Choose a number above zero.",
+  "errUnknownTarget": "That target no longer exists.",
+  "errUnreachable": "That target can only be reached by ship.",
+  "errNoUnits": "Choose some troops first.",
+  "errNotEnoughUnits": "Not enough troops at home.",
+  "errScoutsOnly": "Only scouts can go scouting.",
+  "errUnknownMovement": "Those troops are no longer on the move.",
+  "errRecallTooLate": "Too late to call them back.",
+  "errInvalidName": "Use 1 to 24 characters.",
+  "errSaveFailed": "The game could not be saved: {reason}",
+  "@errSaveFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "errLoadFailed": "This world could not be loaded: {reason}",
+  "@errLoadFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "defaultTownName": "Capital",
+  "timeAgo": "{time} ago",
+  "@timeAgo": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "unitCount": "{unit} × {count}",
+  "@unitCount": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "maxShort": "Max",
+  "happinessLabel": "Happiness",
+  "costLabel": "Cost",
+  "donateAmount": "Donate {amount} wood",
+  "@donateAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "siteMaxLevel": "This site is at its maximum level.",
+  "effectNext": "Next level: {effect}",
+  "@effectNext": {
+    "placeholders": {
+      "effect": {
+        "type": "String"
+      }
+    }
+  },
+  "effectCitizens": "room for {value} citizens",
+  "@effectCitizens": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "effectStorage": "stores {value} of each resource",
+  "@effectStorage": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "effectScholars": "room for {value} scholars",
+  "@effectScholars": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "effectWall": "+{value}% defence",
+  "@effectWall": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "effectHappiness": "+{value} happiness",
+  "@effectHappiness": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "effectRecruit": "troops train {value}% faster",
+  "@effectRecruit": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "tilesAndTime": "{tiles} tiles away · {time} for spearmen",
+  "@tilesAndTime": {
+    "placeholders": {
+      "tiles": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }
