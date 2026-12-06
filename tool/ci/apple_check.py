@@ -104,6 +104,22 @@ def main() -> int:
     else:
         report.append(apps.text[:800])
 
+    if app_exists:
+        app_id = apps.json()["data"][0]["id"]
+        builds = requests.get(
+            f"{API}/builds",
+            params={"filter[app]": app_id, "sort": "-uploadedDate", "limit": 5,
+                    "fields[builds]": "version,uploadedDate,processingState,expired"},
+            headers=headers,
+            timeout=30,
+        )
+        if builds.ok:
+            for b in builds.json().get("data", []):
+                a = b["attributes"]
+                report.append(f"Build {a.get('version')}: {a.get('processingState')} (uploaded {a.get('uploadedDate')})")
+        else:
+            report.append(f"GET builds: HTTP {builds.status_code}")
+
     certs = requests.get(f"{API}/certificates", params={"limit": 50}, headers=headers, timeout=30)
     report.append(f"GET certificates: HTTP {certs.status_code}")
     if certs.ok:

@@ -63,6 +63,7 @@ class _TownTabState extends State<TownTab> {
             ),
           ),
         ),
+        const _FirstStepsSection(),
         const _ConstructionSection(),
         const _CitizensSection(),
         const _SitesSection(),
@@ -135,6 +136,63 @@ class _TownHeader extends StatelessWidget {
     if (name != null && context.mounted) {
       reportResult(context, controller.run((t) => RenameTownCommand(t, controller.town.id, name)));
     }
+  }
+}
+
+/// A short guided list of first goals (PRG-01, basic version for M1).
+class _FirstStepsSection extends StatelessWidget {
+  const _FirstStepsSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = GameScope.of(context);
+    final game = controller.view;
+    final town = controller.town;
+    final l10n = context.l10n;
+    final reports = game.state.reports;
+    final forest = game.sitesOf(town).where((s) => s.defId == 'forest').map((s) => s.id).toSet();
+    bool trained(String unit) =>
+        (town.units[unit] ?? 0) > 0 ||
+        town.recruitQueue.any((o) => o.unitId == unit) ||
+        game.state.movements.any((m) => m.isPlayers && (m.units[unit] ?? 0) > 0) ||
+        reports.any((r) => r.kind == ReportKind.raid);
+    final steps = [
+      (l10n.stepWorkers, town.workers.keys.any(forest.contains)),
+      (l10n.stepTownHall, town.level('town_hall') >= 2),
+      (l10n.stepScholars, town.scholars > 0),
+      (l10n.stepBarracks, town.level('barracks') >= 1),
+      (l10n.stepTrain, trained('spearman')),
+      (l10n.stepScout, reports.any((r) => r.kind == ReportKind.scout)),
+      (l10n.stepRaid, reports.any((r) => r.kind == ReportKind.raid)),
+    ];
+    final done = steps.where((s) => s.$2).length;
+    if (done == steps.length) {
+      return const SizedBox.shrink();
+    }
+    final theme = Theme.of(context);
+    return Section(
+      title: l10n.firstSteps,
+      trailing: Text(l10n.stepsDone('$done', '${steps.length}'), style: theme.textTheme.bodySmall),
+      children: [
+        for (final (text, ok) in steps)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Row(
+              children: [
+                Icon(ok ? Icons.check_circle : Icons.radio_button_unchecked,
+                    size: 18, color: ok ? Colors.green.shade700 : theme.colorScheme.outline),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    text,
+                    style: ok ? theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.outline) : null,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
   }
 }
 

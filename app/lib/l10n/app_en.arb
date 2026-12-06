@@ -779,5 +779,24 @@
         "type": "String"
       }
     }
+  },
+  "firstSteps": "First steps",
+  "stepWorkers": "Send workers to the forest",
+  "stepTownHall": "Raise the town hall to level 2",
+  "stepScholars": "Build an academy and put scholars to work",
+  "stepBarracks": "Build barracks",
+  "stepTrain": "Train spearmen",
+  "stepScout": "Scout a barbarian camp on the map",
+  "stepRaid": "Raid a barbarian camp for loot",
+  "stepsDone": "{done} of {total} done",
+  "@stepsDone": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
   }
 }
