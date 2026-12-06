@@ -26,7 +26,7 @@ jobs:
     outputs:
       created: ${{ steps.create.outputs.created }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with:
           channel: ${{ env.FLUTTER_CHANNEL }}
@@ -56,7 +56,7 @@ jobs:
     outputs:
       app_exists: ${{ steps.check.outputs.app_exists }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: pip install --quiet pyjwt cryptography requests
       - id: check
         run: python3 tool/ci/apple_check.py
@@ -71,7 +71,7 @@ jobs:
     name: Core and content
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with:
           channel: ${{ env.FLUTTER_CHANNEL }}
@@ -112,7 +112,7 @@ jobs:
     name: App analyze and test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with:
           channel: ${{ env.FLUTTER_CHANNEL }}
@@ -146,7 +146,7 @@ jobs:
     env:
       UPLOAD: ${{ github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[testflight]') }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with:
           channel: ${{ env.FLUTTER_CHANNEL }}
