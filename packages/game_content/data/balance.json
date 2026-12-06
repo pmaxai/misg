@@ -1,0 +1,25 @@
+{
+  "startingTown": {
+    "citizens": 40,
+    "resources": {"wood": 400, "stone": 300, "iron": 150}
+  },
+  "startingGold": 600,
+  "taxPerIdleCitizenPerHour": 3,
+  "scholarUpkeepPerHour": 2,
+  "researchPerScholarPerHour": 1,
+  "baseProductionPerHour": {"wood": 12, "stone": 8, "iron": 4},
+  "baseStorage": 1000,
+  "hiddenStockFraction": 0.1,
+  "happiness": {"base": 100, "perCitizen": -0.5, "growthPerHappinessPerHour": 0.05},
+  "tickMinutes": 10,
+  "beginnerProtectionHours": 72,
+  "barbarianRaidIntervalHours": 18,
+  "barbarianRaidJitter": 0.3,
+  "recallWindowFraction": 0.1,
+  "maxReports": 200,
+  "luck": 0.1,
+  "lossExponent": 1.5,
+  "townBaseDefense": 50,
+  "buildQueueSlots": 1,
+  "speeds": [1, 2, 4, 8]
+}

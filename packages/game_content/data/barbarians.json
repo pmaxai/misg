@@ -1,0 +1,11 @@
+{
+  "camp": {
+    "maxLevel": 10,
+    "troopsPerLevel": {"spearman": 4, "axeman": 2},
+    "troopRegenHours": 8,
+    "stockPerLevel": {"wood": 300, "stone": 250, "iron": 150},
+    "productionPerLevelPerHour": {"wood": 20, "stone": 15, "iron": 10},
+    "raidShare": 0.5,
+    "levelPerTiles": 12
+  }
+}

@@ -1,0 +1,22 @@
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+coverage/
+test-report.json
+# Generated localizations (created by flutter gen-l10n on every build)
+lib/l10n/app_localizations*.dart
+# IDE
+.idea/
+*.iml
+.vscode/
+# iOS / macOS
+**/Pods/
+**/.symlinks/
+**/xcuserdata/
+**/DerivedData/
+**/Flutter/ephemeral/
+**/Flutter/Generated.xcconfig
+**/Flutter/flutter_export_environment.sh

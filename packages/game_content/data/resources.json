@@ -1,0 +1,12 @@
+{
+  "resources": [
+    {"id": "wood", "name": {"en": "Wood"}, "scope": "town"},
+    {"id": "stone", "name": {"en": "Stone"}, "scope": "town"},
+    {"id": "iron", "name": {"en": "Iron"}, "scope": "town"},
+    {"id": "wine", "name": {"en": "Wine"}, "scope": "town", "luxury": true},
+    {"id": "marble", "name": {"en": "Marble"}, "scope": "town", "luxury": true},
+    {"id": "silver", "name": {"en": "Silver"}, "scope": "town", "luxury": true},
+    {"id": "gold", "name": {"en": "Gold"}, "scope": "empire"},
+    {"id": "research", "name": {"en": "Research points"}, "scope": "empire"}
+  ]
+}

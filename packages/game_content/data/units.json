@@ -1,0 +1,64 @@
+{
+  "units": [
+    {
+      "id": "spearman",
+      "name": {"en": "Spearman"},
+      "description": {"en": "Cheap defender, strong against cavalry. Carries plenty of loot."},
+      "class": "infantry",
+      "attack": 10,
+      "defense": {"infantry": 15, "cavalry": 45, "ranged": 20},
+      "speedMinutesPerTile": 18,
+      "carry": 25,
+      "cost": {"wood": 50, "stone": 30, "iron": 10},
+      "citizens": 1,
+      "upkeepGoldPerHour": 1,
+      "trainSeconds": 300,
+      "requires": {"buildings": {"barracks": 1}}
+    },
+    {
+      "id": "swordsman",
+      "name": {"en": "Swordsman"},
+      "description": {"en": "Solid defender, strong against infantry. Slow."},
+      "class": "infantry",
+      "attack": 25,
+      "defense": {"infantry": 50, "cavalry": 15, "ranged": 40},
+      "speedMinutesPerTile": 22,
+      "carry": 15,
+      "cost": {"wood": 30, "stone": 30, "iron": 70},
+      "citizens": 1,
+      "upkeepGoldPerHour": 1,
+      "trainSeconds": 420,
+      "requires": {"buildings": {"barracks": 2}, "research": ["smithing"]}
+    },
+    {
+      "id": "axeman",
+      "name": {"en": "Axeman"},
+      "description": {"en": "Cheap attacker. Weak in defence."},
+      "class": "infantry",
+      "attack": 40,
+      "defense": {"infantry": 10, "cavalry": 5, "ranged": 10},
+      "speedMinutesPerTile": 18,
+      "carry": 10,
+      "cost": {"wood": 60, "stone": 30, "iron": 40},
+      "citizens": 1,
+      "upkeepGoldPerHour": 1,
+      "trainSeconds": 360,
+      "requires": {"buildings": {"barracks": 3}, "research": ["axe_drill"]}
+    },
+    {
+      "id": "scout",
+      "name": {"en": "Scout"},
+      "description": {"en": "Fast rider who spies on a target's troops and stock. Does not fight."},
+      "class": "scout",
+      "attack": 0,
+      "defense": {"infantry": 2, "cavalry": 1, "ranged": 2},
+      "speedMinutesPerTile": 9,
+      "carry": 0,
+      "cost": {"wood": 50, "stone": 50, "iron": 20},
+      "citizens": 1,
+      "upkeepGoldPerHour": 1,
+      "trainSeconds": 240,
+      "requires": {"buildings": {"barracks": 1}}
+    }
+  ]
+}

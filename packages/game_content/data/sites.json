@@ -1,0 +1,10 @@
+{
+  "sites": [
+    {"id": "forest", "name": {"en": "Forest"}, "resource": "wood", "maxLevel": 20, "workers": {"base": 10, "perLevel": 6}, "productionPerWorkerPerHour": 2.0, "upgrade": {"woodBase": 250, "factor": 1.5, "baseSeconds": 1800, "timeFactor": 1.25}},
+    {"id": "quarry", "name": {"en": "Quarry"}, "resource": "stone", "maxLevel": 20, "workers": {"base": 10, "perLevel": 6}, "productionPerWorkerPerHour": 1.5, "upgrade": {"woodBase": 250, "factor": 1.5, "baseSeconds": 1800, "timeFactor": 1.25}},
+    {"id": "mine", "name": {"en": "Iron mine"}, "resource": "iron", "maxLevel": 20, "workers": {"base": 10, "perLevel": 6}, "productionPerWorkerPerHour": 1.2, "upgrade": {"woodBase": 250, "factor": 1.5, "baseSeconds": 1800, "timeFactor": 1.25}},
+    {"id": "vineyard", "name": {"en": "Vineyard"}, "resource": "wine", "maxLevel": 20, "workers": {"base": 8, "perLevel": 5}, "productionPerWorkerPerHour": 1.0, "upgrade": {"woodBase": 300, "factor": 1.5, "baseSeconds": 2400, "timeFactor": 1.25}},
+    {"id": "marble_quarry", "name": {"en": "Marble quarry"}, "resource": "marble", "maxLevel": 20, "workers": {"base": 8, "perLevel": 5}, "productionPerWorkerPerHour": 1.0, "upgrade": {"woodBase": 300, "factor": 1.5, "baseSeconds": 2400, "timeFactor": 1.25}},
+    {"id": "silver_mine", "name": {"en": "Silver mine"}, "resource": "silver", "maxLevel": 20, "workers": {"base": 8, "perLevel": 5}, "productionPerWorkerPerHour": 0.8, "upgrade": {"woodBase": 300, "factor": 1.5, "baseSeconds": 2400, "timeFactor": 1.25}}
+  ]
+}

@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Balance",
+  "type": "object",
+  "required": [
+    "startingTown",
+    "startingGold",
+    "taxPerIdleCitizenPerHour",
+    "scholarUpkeepPerHour",
+    "researchPerScholarPerHour",
+    "baseProductionPerHour",
+    "baseStorage",
+    "hiddenStockFraction",
+    "happiness",
+    "tickMinutes",
+    "beginnerProtectionHours",
+    "barbarianRaidIntervalHours",
+    "barbarianRaidJitter",
+    "recallWindowFraction",
+    "maxReports",
+    "luck",
+    "lossExponent",
+    "townBaseDefense",
+    "buildQueueSlots",
+    "speeds"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "startingTown": {
+      "type": "object",
+      "required": [
+        "citizens",
+        "resources"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "citizens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "resources": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "startingGold": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "taxPerIdleCitizenPerHour": {
+      "type": "number",
+      "minimum": 0
+    },
+    "scholarUpkeepPerHour": {
+      "type": "number",
+      "minimum": 0
+    },
+    "researchPerScholarPerHour": {
+      "type": "number",
+      "minimum": 0
+    },
+    "baseProductionPerHour": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "baseStorage": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "hiddenStockFraction": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "happiness": {
+      "type": "object",
+      "required": [
+        "base",
+        "perCitizen",
+        "growthPerHappinessPerHour"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "base": {
+          "type": "number"
+        },
+        "perCitizen": {
+          "type": "number"
+        },
+        "growthPerHappinessPerHour": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "tickMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60
+    },
+    "beginnerProtectionHours": {
+      "type": "number",
+      "minimum": 0
+    },
+    "barbarianRaidIntervalHours": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "barbarianRaidJitter": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 0.9
+    },
+    "recallWindowFraction": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "maxReports": {
+      "type": "integer",
+      "minimum": 10
+    },
+    "luck": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 0.5
+    },
+    "lossExponent": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "townBaseDefense": {
+      "type": "number",
+      "minimum": 0
+    },
+    "buildQueueSlots": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "speeds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    }
+  }
+}
