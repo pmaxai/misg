@@ -60,5 +60,35 @@
     "townRadius": 8,
     "scoutRadius": 4
   },
-  "landTransportMinutesPerTile": 15
+  "landTransportMinutesPerTile": 15,
+  "outpost": {
+    "gold": 300,
+    "max": 4,
+    "productionPerSitePerHour": 6,
+    "buildings": {
+      "port": 1,
+      "warehouse": 1
+    },
+    "resources": {
+      "wood": 100,
+      "stone": 50
+    }
+  },
+  "market": {
+    "basePrices": {
+      "wood": 3,
+      "stone": 3,
+      "iron": 4,
+      "wine": 6,
+      "marble": 8,
+      "silver": 10
+    },
+    "spread": 0.25,
+    "unitsPerPressure": 5000,
+    "pressureHalfLifeHours": 24,
+    "pressureMin": -0.5,
+    "pressureMax": 2
+  },
+  "raidWarningHours": 1,
+  "tradeRouteMinMinutes": 30
 }

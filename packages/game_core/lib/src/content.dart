@@ -88,6 +88,10 @@ abstract final class BuildingEffects {
   static const shipbuildTime = 'shipbuildTime';
   static const tavernHappiness = 'tavernHappiness';
   static const winePerHour = 'winePerHour';
+  static const tradeCapacity = 'tradeCapacity';
+  static const tradeRoutes = 'tradeRoutes';
+  static const warningHours = 'warningHours';
+  static const revealBonus = 'revealBonus';
 }
 
 /// Where a building may stand.
@@ -133,6 +137,7 @@ class BuildingDef {
     required this.description,
     required this.slot,
     this.placement = Placements.any,
+    this.inOutposts = false,
     required this.maxLevel,
     required this.startLevel,
     required this.costBase,
@@ -152,6 +157,9 @@ class BuildingDef {
 
   /// One of [Placements]: any town, the capital only, other towns only, or coastal towns.
   final String placement;
+
+  /// Whether outposts may have it (port, warehouse, wall, watchtower).
+  final bool inOutposts;
   final int maxLevel;
 
   /// Level a new player's first town starts with.
@@ -352,6 +360,19 @@ class Balance {
     required this.revealTownRadius,
     required this.revealScoutRadius,
     required this.landTransportMinutesPerTile,
+    required this.outpostGold,
+    required this.maxOutposts,
+    required this.outpostProductionPerSitePerHour,
+    required this.outpostBuildings,
+    required this.outpostResources,
+    required this.marketPrices,
+    required this.marketSpread,
+    required this.marketUnitsPerPressure,
+    required this.marketHalfLifeHours,
+    required this.marketPressureMin,
+    required this.marketPressureMax,
+    required this.raidWarningHours,
+    required this.tradeRouteMinMinutes,
     required this.taxPerIdleCitizenPerHour,
     required this.scholarUpkeepPerHour,
     required this.researchPerScholarPerHour,
@@ -398,6 +419,30 @@ class Balance {
 
   /// Speed of goods carried over land between towns.
   final double landTransportMinutesPerTile;
+
+  /// Outposts (SEA-05): gold to found one, most allowed, what each of the
+  /// island's resource sites yields per hour, and what they start with.
+  final int outpostGold;
+  final int maxOutposts;
+  final double outpostProductionPerSitePerHour;
+  final Map<String, int> outpostBuildings;
+  final Map<String, int> outpostResources;
+
+  /// NPC market (SEA-08): base gold price per unit, the merchants' margin
+  /// on both sides, how many units move the price by 100%, and how fast
+  /// prices drift back.
+  final Map<String, double> marketPrices;
+  final double marketSpread;
+  final double marketUnitsPerPressure;
+  final double marketHalfLifeHours;
+  final double marketPressureMin;
+  final double marketPressureMax;
+
+  /// How long before arrival raiders are spotted without a watchtower.
+  final double raidWarningHours;
+
+  /// Shortest interval of a trade route, in minutes.
+  final double tradeRouteMinMinutes;
   final double taxPerIdleCitizenPerHour;
   final double scholarUpkeepPerHour;
   final double researchPerScholarPerHour;
@@ -449,6 +494,58 @@ class BarbarianConfig {
   final double levelPerTiles;
 }
 
+/// Pirate bases on remote islands (MAP-08, MIL-09, SEA-07).
+class PirateConfig {
+  const PirateConfig({
+    required this.islandsPerBase,
+    required this.minBases,
+    required this.minLevel,
+    required this.maxLevel,
+    required this.levelPerTiles,
+    required this.troopsPerLevel,
+    required this.troopRegenHours,
+    required this.stockPerLevel,
+    required this.productionPerLevelPerHour,
+    required this.raidShare,
+    required this.rangeTiles,
+    required this.maxRaidsPerTownPerDay,
+    required this.shipMinutesPerTile,
+    required this.riskRangeTiles,
+    required this.routeRiskPerBase,
+    required this.routeRiskMax,
+    required this.cargoLossFraction,
+    required this.squadShare,
+  });
+
+  /// One base for every this many islands, but at least [minBases].
+  final int islandsPerBase;
+  final int minBases;
+  final int minLevel;
+  final int maxLevel;
+  final double levelPerTiles;
+  final Map<String, int> troopsPerLevel;
+  final double troopRegenHours;
+  final Map<String, int> stockPerLevel;
+  final Map<String, double> productionPerLevelPerHour;
+  final double raidShare;
+
+  /// Towns within this sea distance of a base can be raided.
+  final double rangeTiles;
+
+  /// Raid rate of a town right next to a base; it falls to zero at [rangeTiles].
+  final double maxRaidsPerTownPerDay;
+  final double shipMinutesPerTile;
+
+  /// Sea routes passing this close to a base risk an attack.
+  final double riskRangeTiles;
+  final double routeRiskPerBase;
+  final double routeRiskMax;
+  final double cargoLossFraction;
+
+  /// Share of a base's troops that attack a convoy.
+  final double squadShare;
+}
+
 /// A world size (MAP-10).
 class WorldSize {
   const WorldSize({required this.id, required this.width, required this.height, required this.islands});
@@ -472,6 +569,7 @@ class GameContent {
     required this.techs,
     required this.balance,
     required this.barbarians,
+    required this.pirates,
     required this.worldSizes,
   });
 
@@ -512,6 +610,7 @@ class GameContent {
           description: LocalizedText.fromJson(b.object('description')),
           slot: b.integer('slot'),
           placement: b.optString('placement') ?? Placements.any,
+          inOutposts: b.optBool('outposts', false),
           maxLevel: b.integer('maxLevel'),
           startLevel: b.optInt('startLevel', 0),
           costBase: b.object('cost').intMap('base'),
@@ -612,6 +711,19 @@ class GameContent {
       revealTownRadius: b.object('exploration').integer('townRadius'),
       revealScoutRadius: b.object('exploration').integer('scoutRadius'),
       landTransportMinutesPerTile: b.number('landTransportMinutesPerTile'),
+      outpostGold: b.object('outpost').integer('gold'),
+      maxOutposts: b.object('outpost').integer('max'),
+      outpostProductionPerSitePerHour: b.object('outpost').number('productionPerSitePerHour'),
+      outpostBuildings: b.object('outpost').intMap('buildings'),
+      outpostResources: b.object('outpost').intMap('resources'),
+      marketPrices: b.object('market').numberMap('basePrices'),
+      marketSpread: b.object('market').number('spread'),
+      marketUnitsPerPressure: b.object('market').number('unitsPerPressure'),
+      marketHalfLifeHours: b.object('market').number('pressureHalfLifeHours'),
+      marketPressureMin: b.object('market').number('pressureMin'),
+      marketPressureMax: b.object('market').number('pressureMax'),
+      raidWarningHours: b.number('raidWarningHours'),
+      tradeRouteMinMinutes: b.number('tradeRouteMinMinutes'),
       taxPerIdleCitizenPerHour: b.number('taxPerIdleCitizenPerHour'),
       scholarUpkeepPerHour: b.number('scholarUpkeepPerHour'),
       researchPerScholarPerHour: b.number('researchPerScholarPerHour'),
@@ -645,6 +757,28 @@ class GameContent {
       levelPerTiles: camp.number('levelPerTiles'),
     );
 
+    final p = file('barbarians').object('pirates');
+    final pirates = PirateConfig(
+      islandsPerBase: p.integer('islandsPerBase'),
+      minBases: p.integer('minBases'),
+      minLevel: p.integer('minLevel'),
+      maxLevel: p.integer('maxLevel'),
+      levelPerTiles: p.number('levelPerTiles'),
+      troopsPerLevel: p.intMap('troopsPerLevel'),
+      troopRegenHours: p.number('troopRegenHours'),
+      stockPerLevel: p.intMap('stockPerLevel'),
+      productionPerLevelPerHour: p.numberMap('productionPerLevelPerHour'),
+      raidShare: p.number('raidShare'),
+      rangeTiles: p.number('rangeTiles'),
+      maxRaidsPerTownPerDay: p.number('maxRaidsPerTownPerDay'),
+      shipMinutesPerTile: p.number('shipMinutesPerTile'),
+      riskRangeTiles: p.number('riskRangeTiles'),
+      routeRiskPerBase: p.number('routeRiskPerBase'),
+      routeRiskMax: p.number('routeRiskMax'),
+      cargoLossFraction: p.number('cargoLossFraction'),
+      squadShare: p.number('squadShare'),
+    );
+
     final worldSizes = <String, WorldSize>{
       for (final s in file('world').objects('sizes'))
         s.string('id'): WorldSize(
@@ -666,6 +800,7 @@ class GameContent {
       techs: techs,
       balance: balance,
       barbarians: barbarians,
+      pirates: pirates,
       worldSizes: worldSizes,
     );
     content._crossCheck();
@@ -683,6 +818,7 @@ class GameContent {
   final Map<String, TechDef> techs;
   final Balance balance;
   final BarbarianConfig barbarians;
+  final PirateConfig pirates;
   final Map<String, WorldSize> worldSizes;
 
   /// Resources stored in towns (wood, stone, iron and the luxuries).
@@ -819,6 +955,26 @@ class GameContent {
       if (!units.containsKey(id)) {
         problems.add('barbarian troops: unknown unit "$id"');
       }
+    }
+    for (final id in pirates.stockPerLevel.keys) {
+      townResource('pirate stock', id);
+    }
+    for (final id in pirates.troopsPerLevel.keys) {
+      if (!units.containsKey(id)) {
+        problems.add('pirate troops: unknown unit "$id"');
+      }
+    }
+    for (final id in balance.outpostResources.keys) {
+      townResource('new outpost', id);
+    }
+    for (final id in balance.outpostBuildings.keys) {
+      final def = buildings[id];
+      if (def == null || !def.inOutposts) {
+        problems.add('new outpost: "$id" is not a building outposts may have');
+      }
+    }
+    for (final id in balance.marketPrices.keys) {
+      townResource('market price', id);
     }
     for (final id in ['town_hall', 'warehouse']) {
       if (!buildings.containsKey(id)) {

@@ -3,7 +3,8 @@
   "title": "Barbarians",
   "type": "object",
   "required": [
-    "camp"
+    "camp",
+    "pirates"
   ],
   "additionalProperties": false,
   "properties": {
@@ -56,6 +57,117 @@
         "levelPerTiles": {
           "type": "number",
           "exclusiveMinimum": 0
+        }
+      }
+    },
+    "pirates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "islandsPerBase",
+        "minBases",
+        "minLevel",
+        "maxLevel",
+        "levelPerTiles",
+        "troopsPerLevel",
+        "troopRegenHours",
+        "stockPerLevel",
+        "productionPerLevelPerHour",
+        "raidShare",
+        "rangeTiles",
+        "maxRaidsPerTownPerDay",
+        "shipMinutesPerTile",
+        "riskRangeTiles",
+        "routeRiskPerBase",
+        "routeRiskMax",
+        "cargoLossFraction",
+        "squadShare"
+      ],
+      "properties": {
+        "islandsPerBase": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "minBases": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minLevel": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxLevel": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "levelPerTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "troopsPerLevel": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "troopRegenHours": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "stockPerLevel": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "productionPerLevelPerHour": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "raidShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "rangeTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "maxRaidsPerTownPerDay": {
+          "type": "number",
+          "minimum": 0
+        },
+        "shipMinutesPerTile": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "riskRangeTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "routeRiskPerBase": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "routeRiskMax": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "cargoLossFraction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "squadShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     }

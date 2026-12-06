@@ -13,23 +13,6 @@ List<CampState> islandCamps(Game game) {
         .compareTo(WorldMap.distance(b.x, b.y, town.x, town.y)));
 }
 
-/// Puts a town straight onto [site], as if it had been founded.
-Town placeTown(Game game, TownSite site, String id, {Map<String, int>? units}) {
-  final town = Town(
-    id: id,
-    name: id,
-    siteId: site.id,
-    regionId: site.regionId,
-    x: site.x,
-    y: site.y,
-    citizens: 20,
-    buildings: {'town_hall': 1, 'warehouse': 1},
-    units: units,
-  );
-  game.state.towns[id] = town;
-  return town;
-}
-
 void main() {
   group('fog of war', () {
     test('only the land around the capital is charted at first', () {

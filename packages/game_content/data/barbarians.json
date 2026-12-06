@@ -1,11 +1,53 @@
 {
   "camp": {
     "maxLevel": 10,
-    "troopsPerLevel": {"spearman": 4, "axeman": 2},
+    "troopsPerLevel": {
+      "spearman": 4,
+      "axeman": 2
+    },
     "troopRegenHours": 8,
-    "stockPerLevel": {"wood": 300, "stone": 250, "iron": 150},
-    "productionPerLevelPerHour": {"wood": 20, "stone": 15, "iron": 10},
+    "stockPerLevel": {
+      "wood": 300,
+      "stone": 250,
+      "iron": 150
+    },
+    "productionPerLevelPerHour": {
+      "wood": 20,
+      "stone": 15,
+      "iron": 10
+    },
     "raidShare": 0.5,
     "levelPerTiles": 12
+  },
+  "pirates": {
+    "islandsPerBase": 12,
+    "minBases": 2,
+    "minLevel": 3,
+    "maxLevel": 10,
+    "levelPerTiles": 10,
+    "troopsPerLevel": {
+      "axeman": 5,
+      "swordsman": 3
+    },
+    "troopRegenHours": 10,
+    "stockPerLevel": {
+      "wood": 200,
+      "stone": 100,
+      "iron": 200
+    },
+    "productionPerLevelPerHour": {
+      "wood": 10,
+      "stone": 5,
+      "iron": 10
+    },
+    "raidShare": 0.4,
+    "rangeTiles": 40,
+    "maxRaidsPerTownPerDay": 2,
+    "shipMinutesPerTile": 6,
+    "riskRangeTiles": 12,
+    "routeRiskPerBase": 0.25,
+    "routeRiskMax": 0.6,
+    "cargoLossFraction": 0.3,
+    "squadShare": 0.2
   }
 }

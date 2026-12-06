@@ -143,6 +143,11 @@ void main() {
         const BuildShipsCommand(13, 't1', 'cog', 2),
         const ExploreCommand(14, 't1', 5, 6),
         const SendGoodsCommand(15, 't1', 't2', {'wine': 50}),
+        const SendGoodsCommand(17, 't1', 't2', {'wine': 50}, {'spearman': 5}),
+        const CreateTradeRouteCommand(18, 't1', 't2', {'wood': 100}, 60),
+        const CreateTradeRouteCommand(19, 't1', 't2', {'wood': 100}, 60, {'axeman': 2}),
+        const DeleteTradeRouteCommand(20, 'tr1'),
+        const MarketTradeCommand(21, 't1', 'wine', -20),
         const DebugRevealCommand(16),
       ];
       for (final c in commands) {
