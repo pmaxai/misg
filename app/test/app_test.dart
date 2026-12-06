@@ -9,6 +9,7 @@ import 'package:misg/game/game_controller.dart';
 import 'package:misg/services/services.dart';
 import 'package:misg/ui/app.dart';
 import 'package:misg/ui/more_tab.dart';
+import 'package:misg/ui/town_tab.dart';
 
 void main() {
   final content = GameContent.parse(contentFiles, version: contentVersion);
@@ -35,6 +36,13 @@ void main() {
     await settle(tester);
 
     expect(find.text('Capital'), findsWidgets);
+    expect(find.text('First steps'), findsOneWidget);
+    expect(find.text('Send workers to the forest'), findsOneWidget);
+    await tester.drag(
+      find.descendant(of: find.byType(TownTab), matching: find.byType(Scrollable)).first,
+      const Offset(0, -300),
+    );
+    await settle(tester);
     expect(find.text('Construction'), findsOneWidget);
     expect(find.text('Nothing is being built.'), findsOneWidget);
 
