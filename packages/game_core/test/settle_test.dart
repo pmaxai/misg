@@ -69,6 +69,9 @@ void main() {
       expect(game.happiness(colony).corruption, closeTo(-8, 1e-9));
       expect(game.checkBuild(colony, 'palace'), CommandError.notHere);
       expect(game.checkBuild(capital, 'governor'), CommandError.notHere);
+      expect(game.checkBuild(colony, 'governor'), CommandError.requirementsMissing);
+      colony.buildings['town_hall'] = 2;
+      colony.resources.addAll({'wood': 1000, 'stone': 1000, 'iron': 1000});
       expect(game.checkBuild(colony, 'governor'), isNull);
       colony.buildings['governor'] = 1;
       expect(game.corruption(colony), 0);
