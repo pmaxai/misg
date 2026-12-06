@@ -8,6 +8,7 @@ import 'package:misg/game/art.dart';
 import 'package:misg/game/game_controller.dart';
 import 'package:misg/services/services.dart';
 import 'package:misg/ui/app.dart';
+import 'package:misg/ui/army_tab.dart';
 import 'package:misg/ui/more_tab.dart';
 import 'package:misg/ui/town_tab.dart';
 
@@ -72,6 +73,56 @@ void main() {
     );
     await settle(tester);
     expect(find.text('Developer tools'), findsOneWidget);
+
+    controller.dispose();
+    await tester.pumpWidget(const SizedBox());
+    await tester.binding.setSurfaceSize(null);
+  });
+
+  testWidgets('the fleet, the shipyard and the goods sheet', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(375, 667));
+    final clock = GameClock(source: () => 1700000000000);
+    final controller = GameController(content: content, services: Services.inMemory(clock: clock));
+    await tester.pumpWidget(SpearAndSailApp(controller: controller, art: art));
+    await tester.runAsync(controller.start);
+    await tester.runAsync(() => controller.createWorld(name: 'Sea realm', speed: 1, sizeId: 'small', seed: 7));
+    await settle(tester);
+
+    final game = controller.live;
+    final capital = game.state.towns.values.first;
+    capital.buildings
+      ..['town_hall'] = 6
+      ..['port'] = 1
+      ..['shipyard'] = 1;
+    capital.ships['cog'] = 2;
+    final site = game.map.allTownSites.firstWhere(
+        (s) => !s.outpostOnly && s.id != capital.siteId && !game.map.region(s.regionId).island);
+    game.state.towns['t9'] = Town(
+      id: 't9',
+      name: 'Harbourside',
+      siteId: site.id,
+      regionId: site.regionId,
+      x: site.x,
+      y: site.y,
+      citizens: 20,
+      buildings: {'town_hall': 1},
+    );
+    controller.run(DebugRevealCommand.new);
+    controller.run((t) => DebugGrantCommand(t, capital.id, {'wood': 2000, 'stone': 2000, 'iron': 2000}, 2000, 0));
+    await settle(tester);
+
+    await tester.tap(find.text('Army'));
+    await settle(tester);
+    final list = find.descendant(of: find.byType(ArmyTab), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.text('Fleet'), 300, scrollable: list);
+    await settle(tester);
+    expect(find.text('Fleet'), findsOneWidget);
+    expect(find.text('Cog'), findsWidgets);
+    expect(find.text('Explorer'), findsWidgets);
+    expect(find.text('In port: Cog × 2'), findsOneWidget);
+    await tester.tap(find.text('Send goods'));
+    await settle(tester);
+    expect(find.text('Send goods to Harbourside'), findsOneWidget);
 
     controller.dispose();
     await tester.pumpWidget(const SizedBox());

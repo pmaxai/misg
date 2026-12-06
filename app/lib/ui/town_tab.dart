@@ -419,7 +419,8 @@ class _BuildingsSection extends StatelessWidget {
       title: l10n.buildings,
       children: [
         for (final def in game.content.buildingsBySlot)
-          ListTile(
+          if (game.placementAllowed(town, def))
+            ListTile(
             contentPadding: EdgeInsets.zero,
             dense: true,
             title: Text(names.building(def.id)),
