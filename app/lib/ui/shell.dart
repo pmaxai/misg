@@ -9,9 +9,15 @@ import 'more_tab.dart';
 import 'names.dart';
 import 'research_tab.dart';
 import 'resource_bar.dart';
+import 'side_panel.dart';
 import 'town_tab.dart';
 
 /// The main screen of an open world: resource bar, five tabs, bottom navigation (ART-07).
+/// On wide screens (iPad) the tabs move to a rail on the left and a side
+/// panel with the towns and running timers sits on the right (PLT-02).
+/// Screens at least this wide get the rail and the side panel.
+const double wideLayoutWidth = 760;
+
 class GameShell extends StatefulWidget {
   const GameShell({super.key});
 
@@ -37,24 +43,71 @@ class _GameShellState extends State<GameShell> {
     }
 
     final alerts = game.incomingAttacks.length + game.unreadReports;
+    final armyIcon = Badge(
+      isLabelVisible: alerts > 0,
+      label: Text('$alerts'),
+      backgroundColor: game.incomingAttacks.isNotEmpty ? Theme.of(context).colorScheme.error : null,
+      child: const Icon(Icons.shield),
+    );
+    final width = MediaQuery.sizeOf(context).width;
+    final wide = width >= wideLayoutWidth;
+    // Lists keep a readable width on large screens; the map uses all of it.
+    Widget readable(Widget child) => wide
+        ? Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: child),
+          )
+        : child;
+    final tabs = IndexedStack(
+      index: _tab,
+      children: [
+        readable(TownTab(active: _tab == 0)),
+        MapTab(active: _tab == 1),
+        readable(const ArmyTab()),
+        readable(const ResearchTab()),
+        readable(const MoreTab()),
+      ],
+    );
+    if (wide) {
+      return Scaffold(
+        body: SafeArea(
+          child: Row(
+            children: [
+              NavigationRail(
+                selectedIndex: _tab,
+                onDestinationSelected: (i) => setState(() => _tab = i),
+                labelType: NavigationRailLabelType.all,
+                destinations: [
+                  NavigationRailDestination(icon: const Icon(Icons.castle), label: Text(l10n.tabTown)),
+                  NavigationRailDestination(icon: const Icon(Icons.map), label: Text(l10n.tabMap)),
+                  NavigationRailDestination(icon: armyIcon, label: Text(l10n.tabArmy)),
+                  NavigationRailDestination(icon: const Icon(Icons.science), label: Text(l10n.tabResearch)),
+                  NavigationRailDestination(icon: const Icon(Icons.menu), label: Text(l10n.tabMore)),
+                ],
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(
+                child: Column(
+                  children: [
+                    const ResourceBar(),
+                    Expanded(child: tabs),
+                  ],
+                ),
+              ),
+              const VerticalDivider(width: 1),
+              SizedBox(width: width >= 1100 ? 360 : 300, child: const SidePanel()),
+            ],
+          ),
+        ),
+      );
+    }
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
             const ResourceBar(),
-            Expanded(
-              child: IndexedStack(
-                index: _tab,
-                children: [
-                  TownTab(active: _tab == 0),
-                  MapTab(active: _tab == 1),
-                  const ArmyTab(),
-                  const ResearchTab(),
-                  const MoreTab(),
-                ],
-              ),
-            ),
+            Expanded(child: tabs),
           ],
         ),
       ),
@@ -65,15 +118,7 @@ class _GameShellState extends State<GameShell> {
         destinations: [
           NavigationDestination(icon: const Icon(Icons.castle), label: l10n.tabTown),
           NavigationDestination(icon: const Icon(Icons.map), label: l10n.tabMap),
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: alerts > 0,
-              label: Text('$alerts'),
-              backgroundColor: game.incomingAttacks.isNotEmpty ? Theme.of(context).colorScheme.error : null,
-              child: const Icon(Icons.shield),
-            ),
-            label: l10n.tabArmy,
-          ),
+          NavigationDestination(icon: armyIcon, label: l10n.tabArmy),
           NavigationDestination(icon: const Icon(Icons.science), label: l10n.tabResearch),
           NavigationDestination(icon: const Icon(Icons.menu), label: l10n.tabMore),
         ],
