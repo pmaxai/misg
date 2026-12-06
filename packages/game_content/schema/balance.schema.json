@@ -22,7 +22,9 @@
     "lossExponent",
     "townBaseDefense",
     "buildQueueSlots",
-    "speeds"
+    "speeds",
+    "foundTown",
+    "corruption"
   ],
   "additionalProperties": false,
   "properties": {
@@ -149,6 +151,55 @@
       "items": {
         "type": "integer",
         "minimum": 1
+      }
+    },
+    "foundTown": {
+      "type": "object",
+      "required": [
+        "gold",
+        "resources",
+        "buildings"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "gold": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "resources": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "buildings": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "corruption": {
+      "type": "object",
+      "required": [
+        "perTown",
+        "max"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "perTown": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "max": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
       }
     }
   }

@@ -38,6 +38,11 @@ String errorText(AppLocalizations l, CommandError error) => switch (error) {
       CommandError.unknownMovement => l.errUnknownMovement,
       CommandError.recallTooLate => l.errRecallTooLate,
       CommandError.invalidName => l.errInvalidName,
+      CommandError.townLimit => l.errTownLimit,
+      CommandError.notEnoughGold => l.errNotEnoughGold,
+      CommandError.notHere => l.errNotHere,
+      CommandError.wrongMission => l.errWrongMission,
+      CommandError.siteTaken => l.errSiteTaken,
     };
 
 /// Shows a refused command as a short message. Returns whether it worked.

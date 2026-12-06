@@ -83,6 +83,18 @@ abstract final class BuildingEffects {
   static const recruitTime = 'recruitTime';
   static const defense = 'defense';
   static const happiness = 'happiness';
+  static const townSlots = 'townSlots';
+  static const corruptionReduction = 'corruptionReduction';
+}
+
+/// Where a building may stand.
+abstract final class Placements {
+  static const any = 'any';
+  static const capital = 'capital';
+  static const colony = 'colony';
+  static const coastal = 'coastal';
+
+  static const all = {any, capital, colony, coastal};
 }
 
 /// Effect keys used by technologies.
@@ -113,6 +125,7 @@ class BuildingDef {
     required this.name,
     required this.description,
     required this.slot,
+    this.placement = Placements.any,
     required this.maxLevel,
     required this.startLevel,
     required this.costBase,
@@ -129,6 +142,9 @@ class BuildingDef {
 
   /// Fixed slot in the town view (ART-04).
   final int slot;
+
+  /// One of [Placements]: any town, the capital only, other towns only, or coastal towns.
+  final String placement;
   final int maxLevel;
 
   /// Level a new player's first town starts with.
@@ -199,8 +215,11 @@ abstract final class UnitClasses {
   static const ranged = 'ranged';
   static const scout = 'scout';
 
+  /// Settlers and other units that never fight.
+  static const civilian = 'civilian';
+
   static const fighting = [infantry, cavalry, ranged];
-  static const all = {infantry, cavalry, ranged, scout};
+  static const all = {infantry, cavalry, ranged, scout, civilian};
 }
 
 /// A land unit.
@@ -238,6 +257,11 @@ class UnitDef {
   final Requirements requires;
 
   bool get isScout => unitClass == UnitClasses.scout;
+
+  /// Civilians, such as settlers, found towns and never fight.
+  bool get isCivilian => unitClass == UnitClasses.civilian;
+
+  bool get fights => UnitClasses.fighting.contains(unitClass);
 }
 
 /// A research branch.
@@ -275,6 +299,11 @@ class Balance {
     required this.startCitizens,
     required this.startResources,
     required this.startGold,
+    required this.foundTownGold,
+    required this.foundTownResources,
+    required this.foundTownBuildings,
+    required this.corruptionPerTown,
+    required this.corruptionMax,
     required this.taxPerIdleCitizenPerHour,
     required this.scholarUpkeepPerHour,
     required this.researchPerScholarPerHour,
@@ -300,6 +329,17 @@ class Balance {
   final int startCitizens;
   final Map<String, int> startResources;
   final int startGold;
+
+  /// Gold paid when settlers set out to found a town (ECO-09).
+  final int foundTownGold;
+
+  /// Supplies and buildings a newly founded town starts with.
+  final Map<String, int> foundTownResources;
+  final Map<String, int> foundTownBuildings;
+
+  /// Corruption in towns other than the capital, per extra town (ECO-10).
+  final double corruptionPerTown;
+  final double corruptionMax;
   final double taxPerIdleCitizenPerHour;
   final double scholarUpkeepPerHour;
   final double researchPerScholarPerHour;
@@ -412,6 +452,7 @@ class GameContent {
           name: LocalizedText.fromJson(b.object('name')),
           description: LocalizedText.fromJson(b.object('description')),
           slot: b.integer('slot'),
+          placement: b.optString('placement') ?? Placements.any,
           maxLevel: b.integer('maxLevel'),
           startLevel: b.optInt('startLevel', 0),
           costBase: b.object('cost').intMap('base'),
@@ -485,6 +526,11 @@ class GameContent {
       startCitizens: b.object('startingTown').integer('citizens'),
       startResources: b.object('startingTown').intMap('resources'),
       startGold: b.integer('startingGold'),
+      foundTownGold: b.object('foundTown').integer('gold'),
+      foundTownResources: b.object('foundTown').intMap('resources'),
+      foundTownBuildings: b.object('foundTown').intMap('buildings'),
+      corruptionPerTown: b.object('corruption').number('perTown'),
+      corruptionMax: b.object('corruption').number('max'),
       taxPerIdleCitizenPerHour: b.number('taxPerIdleCitizenPerHour'),
       scholarUpkeepPerHour: b.number('scholarUpkeepPerHour'),
       researchPerScholarPerHour: b.number('researchPerScholarPerHour'),
@@ -613,6 +659,9 @@ class GameContent {
       if (b.startLevel > b.maxLevel) {
         problems.add('building ${b.id}: startLevel above maxLevel');
       }
+      if (!Placements.all.contains(b.placement)) {
+        problems.add('building ${b.id}: unknown placement "${b.placement}"');
+      }
     }
     for (final s in sites.values) {
       townResource('site ${s.id}', s.resource);
@@ -651,6 +700,14 @@ class GameContent {
     }
     for (final id in balance.baseProductionPerHour.keys) {
       townResource('base production', id);
+    }
+    for (final id in balance.foundTownResources.keys) {
+      townResource('new town', id);
+    }
+    for (final id in balance.foundTownBuildings.keys) {
+      if (!buildings.containsKey(id)) {
+        problems.add('new town: unknown building "$id"');
+      }
     }
     for (final id in barbarians.stockPerLevel.keys) {
       townResource('barbarian stock', id);

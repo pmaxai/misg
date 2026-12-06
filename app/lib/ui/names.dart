@@ -31,6 +31,15 @@ class Names {
     if (camp != null) {
       return l10n.campLevel('${camp.level}');
     }
+    final site = game.map.findTownSite(id);
+    if (site != null) {
+      for (final town in game.state.towns.values) {
+        if (town.siteId == id) {
+          return town.name;
+        }
+      }
+      return site.outpostOnly ? l10n.outpostSite : l10n.freeTownSite;
+    }
     return id;
   }
 
@@ -48,6 +57,7 @@ class Names {
       ReportKind.defense => report.attackerWon
           ? l10n.reportDefenseLost(place(report.defenderId))
           : l10n.reportDefenseWon(place(report.defenderId)),
+      ReportKind.settle => report.attackerWon ? l10n.reportSettleWon(place(report.defenderId)) : l10n.reportSettleLost,
     };
   }
 
@@ -55,6 +65,7 @@ class Names {
         MovementKind.raid => l10n.movementRaid(place(m.toId)),
         MovementKind.scout => l10n.movementScout(place(m.toId)),
         MovementKind.returning => l10n.movementReturn(place(m.fromId)),
+        MovementKind.settle => l10n.movementSettle(place(m.toId)),
         MovementKind.barbarianRaid || MovementKind.barbarianReturn => l10n.attackFrom('${_campLevel(m.fromId)}'),
       };
 

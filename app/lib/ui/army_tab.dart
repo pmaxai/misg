@@ -77,7 +77,11 @@ class ArmyTab extends StatelessWidget {
             for (final m in moving)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(m.kind == MovementKind.returning ? Icons.home : Icons.directions_walk),
+                leading: Icon(switch (m.kind) {
+                  MovementKind.returning => Icons.home,
+                  MovementKind.settle => Icons.home_work,
+                  _ => Icons.directions_walk,
+                }),
                 title: Text(names.movementTitle(m)),
                 subtitle: Text('${l10n.arrivesIn(formatDuration(m.arriveAt - game.now))}\n${names.army(m.units)}'),
                 isThreeLine: true,
@@ -109,6 +113,7 @@ class ArmyTab extends StatelessWidget {
                     ReportKind.raid => Icons.flag,
                     ReportKind.scout => Icons.visibility,
                     ReportKind.defense => Icons.shield,
+                    ReportKind.settle => Icons.home_work,
                   },
                   color: (report.kind == ReportKind.defense ? !report.attackerWon : report.attackerWon)
                       ? Colors.green.shade700

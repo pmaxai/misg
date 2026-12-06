@@ -17,6 +17,7 @@ class HappinessBreakdown {
     required this.population,
     required this.buildings,
     required this.research,
+    this.corruption = 0,
   });
 
   final double base;
@@ -24,7 +25,10 @@ class HappinessBreakdown {
   final double buildings;
   final double research;
 
-  double get total => base + population + buildings + research;
+  /// Negative: unhappiness caused by corruption.
+  final double corruption;
+
+  double get total => base + population + buildings + research + corruption;
 }
 
 /// Kinds of future event a notification can be scheduled for (PRG-07).
@@ -116,6 +120,7 @@ class Game {
       },
     );
     state.towns[town.id] = town;
+    state.capitalId = town.id;
     final game = Game._(content, state, map, []);
     state.protectionEndsAt = now + game.hours(balance.beginnerProtectionHours);
     state.nextBarbarianRaidAt = state.protectionEndsAt + game._raidInterval();
@@ -361,9 +366,10 @@ class Game {
         final def = content.site(site.defId);
         rates[def.resource] = (rates[def.resource] ?? 0) + entry.value * def.productionPerWorkerPerHour;
       }
+      final honest = 1 - corruption(town);
       town.productionPerHour
         ..clear()
-        ..addAll({for (final e in rates.entries) e.key: e.value * (1 + production) * speed});
+        ..addAll({for (final e in rates.entries) e.key: e.value * (1 + production) * honest * speed});
       town.growthPerHour = happiness(town).total * balance.growthPerHappinessPerHour * speed;
       tax += town.idleCitizens * balance.taxPerIdleCitizenPerHour;
       upkeep += town.scholars * balance.scholarUpkeepPerHour;
@@ -442,7 +448,37 @@ class Game {
         population: balance.happinessPerCitizen * town.citizens,
         buildings: _buildingEffect(town, 'chapel', BuildingEffects.happiness),
         research: techEffect(TechEffects.happiness),
+        corruption: -corruption(town) * 100,
       );
+
+  bool isCapital(Town town) => town.id == state.capitalId;
+
+  /// Most towns the player may have: one plus the capital's palace level (ECO-09).
+  int get maxTowns {
+    final capital = state.towns[state.capitalId];
+    final slots = capital == null ? 0.0 : _buildingEffect(capital, 'palace', BuildingEffects.townSlots);
+    return 1 + slots.floor();
+  }
+
+  /// Settlers on their way to found a town.
+  int get settlersUnderway => state.movements.where((m) => m.kind == MovementKind.settle).length;
+
+  /// Share of production lost to corruption in a town other than the capital (ECO-10).
+  double corruption(Town town) {
+    if (isCapital(town)) {
+      return 0;
+    }
+    final raw = balance.corruptionPerTown * (state.towns.length - 1) -
+        _buildingEffect(town, 'governor', BuildingEffects.corruptionReduction);
+    return raw.clamp(0.0, balance.corruptionMax).toDouble();
+  }
+
+  /// Whether a building may stand in this town (capital only, other towns only).
+  bool placementAllowed(Town town, BuildingDef def) => switch (def.placement) {
+        Placements.capital => isCapital(town),
+        Placements.colony => !isCapital(town),
+        _ => true,
+      };
 
   /// Maximum workers at a site, and how many all towns have placed there.
   int maxWorkers(String siteId) {
@@ -487,6 +523,9 @@ class Game {
     final def = content.buildings[buildingId];
     if (def == null) {
       return CommandError.unknownBuilding;
+    }
+    if (!placementAllowed(town, def)) {
+      return CommandError.notHere;
     }
     if (town.buildQueue.length >= balance.buildQueueSlots) {
       return CommandError.queueFull;
@@ -559,14 +598,17 @@ class Game {
   }
 
   /// Travel time in milliseconds for [units] from a town to a camp.
-  int travelTime(Town town, CampState camp, Map<String, int> units) {
+  int travelTime(Town town, CampState camp, Map<String, int> units) => travelTimeTo(town, camp.x, camp.y, units);
+
+  /// Travel time in milliseconds for [units] from a town to tile (x, y).
+  int travelTimeTo(Town town, int x, int y, Map<String, int> units) {
     var slowest = 0.0;
     for (final e in units.entries) {
       if (e.value > 0) {
         slowest = math.max(slowest, content.unit(e.key).speedMinutesPerTile);
       }
     }
-    final distance = WorldMap.distance(town.x, town.y, camp.x, camp.y);
+    final distance = WorldMap.distance(town.x, town.y, x, y);
     return math.max(1000, (distance * slowest * 60000 / state.speed).round());
   }
 
@@ -625,7 +667,7 @@ class Game {
     }
     for (final m in state.movements) {
       final kind = switch (m.kind) {
-        MovementKind.raid || MovementKind.scout => UpcomingKind.troopsArrive,
+        MovementKind.raid || MovementKind.scout || MovementKind.settle => UpcomingKind.troopsArrive,
         MovementKind.returning => UpcomingKind.troopsHome,
         MovementKind.barbarianRaid => UpcomingKind.attackIncoming,
         MovementKind.barbarianReturn => null,
@@ -634,7 +676,7 @@ class Game {
         continue;
       }
       final townId = switch (m.kind) {
-        MovementKind.raid || MovementKind.scout => m.fromId,
+        MovementKind.raid || MovementKind.scout || MovementKind.settle => m.fromId,
         _ => m.toId,
       };
       final subject = kind == UpcomingKind.troopsHome ? m.fromId : (kind == UpcomingKind.attackIncoming ? m.fromId : m.toId);
@@ -884,6 +926,9 @@ class Game {
     if (town == null) {
       return const CommandResult.fail(CommandError.unknownTown);
     }
+    if (mission == Mission.settle) {
+      return _sendSettlers(town, targetId, units);
+    }
     final camp = state.camps[targetId];
     if (camp == null || camp.razed) {
       return const CommandResult.fail(CommandError.unknownTarget);
@@ -906,17 +951,13 @@ class Game {
         return CommandResult.fail(CommandError.notEnoughUnits, e.key);
       }
     }
+    if (army.keys.any((id) => content.unit(id).isCivilian)) {
+      return const CommandResult.fail(CommandError.wrongMission);
+    }
     if (mission == Mission.scout && army.keys.any((id) => !content.unit(id).isScout)) {
       return const CommandResult.fail(CommandError.scoutsOnly);
     }
-    for (final e in army.entries) {
-      final left = town.units[e.key]! - e.value;
-      if (left == 0) {
-        town.units.remove(e.key);
-      } else {
-        town.units[e.key] = left;
-      }
-    }
+    _takeUnits(town, army);
     state.movements.add(Movement(
       id: state.newId('m'),
       kind: mission == Mission.scout ? MovementKind.scout : MovementKind.raid,
@@ -929,18 +970,90 @@ class Game {
     return const CommandResult.ok();
   }
 
+  void _takeUnits(Town town, Map<String, int> army) {
+    for (final e in army.entries) {
+      final left = town.units[e.key]! - e.value;
+      if (left == 0) {
+        town.units.remove(e.key);
+      } else {
+        town.units[e.key] = left;
+      }
+    }
+  }
+
+  /// Sends settlers, with any escort, to found a town on a free site (ECO-09).
+  CommandResult _sendSettlers(Town town, String siteId, Map<String, int> units) {
+    final site = map.findTownSite(siteId);
+    if (site == null) {
+      return const CommandResult.fail(CommandError.unknownTarget);
+    }
+    if (map.region(site.regionId).island) {
+      return const CommandResult.fail(CommandError.unreachable);
+    }
+    if (site.outpostOnly) {
+      return const CommandResult.fail(CommandError.notHere);
+    }
+    if (state.towns.values.any((t) => t.siteId == site.id) ||
+        state.movements.any((m) => m.kind == MovementKind.settle && m.toId == site.id)) {
+      return const CommandResult.fail(CommandError.siteTaken);
+    }
+    final army = {
+      for (final e in units.entries)
+        if (e.value > 0) e.key: e.value,
+    };
+    if (army.isEmpty) {
+      return const CommandResult.fail(CommandError.noUnits);
+    }
+    for (final e in army.entries) {
+      if (!content.units.containsKey(e.key)) {
+        return const CommandResult.fail(CommandError.unknownUnit);
+      }
+      if ((town.units[e.key] ?? 0) < e.value) {
+        return CommandResult.fail(CommandError.notEnoughUnits, e.key);
+      }
+    }
+    final settlers = army.entries.where((e) => content.unit(e.key).isCivilian).fold(0, (a, e) => a + e.value);
+    if (settlers == 0) {
+      return const CommandResult.fail(CommandError.wrongMission);
+    }
+    if (settlers > 1) {
+      return const CommandResult.fail(CommandError.invalidCount);
+    }
+    if (state.towns.length + settlersUnderway >= maxTowns) {
+      return const CommandResult.fail(CommandError.townLimit);
+    }
+    if (state.gold + 1e-9 < balance.foundTownGold) {
+      return const CommandResult.fail(CommandError.notEnoughGold);
+    }
+    state.gold -= balance.foundTownGold;
+    _takeUnits(town, army);
+    state.movements.add(Movement(
+      id: state.newId('m'),
+      kind: MovementKind.settle,
+      fromId: town.id,
+      toId: site.id,
+      units: army,
+      departAt: state.lastTime,
+      arriveAt: state.lastTime + travelTimeTo(town, site.x, site.y, army),
+    ));
+    return const CommandResult.ok();
+  }
+
   CommandResult _recall(String movementId) {
     final index = state.movements.indexWhere((m) => m.id == movementId);
     if (index < 0) {
       return const CommandResult.fail(CommandError.unknownMovement);
     }
     final m = state.movements[index];
-    if (m.kind != MovementKind.raid && m.kind != MovementKind.scout) {
+    if (m.kind != MovementKind.raid && m.kind != MovementKind.scout && m.kind != MovementKind.settle) {
       return const CommandResult.fail(CommandError.recallTooLate);
     }
     final elapsed = state.lastTime - m.departAt;
     if (elapsed > (m.arriveAt - m.departAt) * balance.recallWindowFraction) {
       return const CommandResult.fail(CommandError.recallTooLate);
+    }
+    if (m.kind == MovementKind.settle) {
+      state.gold += balance.foundTownGold;
     }
     state.movements[index] = Movement(
       id: m.id,
@@ -1030,7 +1143,59 @@ class Game {
         _resolveBarbarianRaid(m, time);
       case MovementKind.barbarianReturn:
         _barbariansHome(m, time);
+      case MovementKind.settle:
+        _resolveSettle(m, time);
     }
+  }
+
+  void _resolveSettle(Movement m, int time) {
+    final site = map.findTownSite(m.toId);
+    final settlerId = m.units.keys.where((id) => content.unit(id).isCivilian).firstOrNull;
+    if (site == null ||
+        settlerId == null ||
+        state.towns.values.any((t) => t.siteId == site.id) ||
+        state.towns.length >= maxTowns) {
+      state.gold += balance.foundTownGold;
+      _addReport(Report(
+        id: state.newId('r'),
+        kind: ReportKind.settle,
+        time: time,
+        attackerId: m.fromId,
+        defenderId: m.toId,
+        attackerWon: false,
+        attackerUnits: m.units,
+      ));
+      _sendHome(m, time, m.units, {});
+      return;
+    }
+    final settler = content.unit(settlerId);
+    final town = Town(
+      id: state.newId('t'),
+      name: 'Town ${state.towns.length + 1}',
+      siteId: site.id,
+      regionId: site.regionId,
+      x: site.x,
+      y: site.y,
+      citizens: settler.citizens.toDouble(),
+      resources: {
+        for (final r in content.townResources) r: (balance.foundTownResources[r] ?? 0).toDouble(),
+      },
+      buildings: Map.of(balance.foundTownBuildings),
+    );
+    state.towns[town.id] = town;
+    _addReport(Report(
+      id: state.newId('r'),
+      kind: ReportKind.settle,
+      time: time,
+      attackerId: m.fromId,
+      defenderId: town.id,
+      attackerWon: true,
+      attackerUnits: m.units,
+    ));
+    final escort = Map.of(m.units);
+    escort[settlerId] = escort[settlerId]! - 1;
+    escort.removeWhere((_, v) => v <= 0);
+    _sendHome(m, time, escort, {});
   }
 
   void _troopsHome(Movement m) {

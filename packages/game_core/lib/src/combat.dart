@@ -39,7 +39,7 @@ class Combat {
     final result = {for (final c in UnitClasses.fighting) c: 0.0};
     for (final entry in army.entries) {
       final def = units[entry.key];
-      if (def == null || def.isScout || entry.value <= 0) {
+      if (def == null || !def.fights || entry.value <= 0) {
         continue;
       }
       result[def.unitClass] = result[def.unitClass]! + def.attack * entry.value;

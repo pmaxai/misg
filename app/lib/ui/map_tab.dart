@@ -119,18 +119,12 @@ class _MapTabState extends State<MapTab> {
       isScrollControlled: true,
       builder: (_) => switch (target) {
         CampTarget(:final campId) => CampSheet(campId: campId),
-        TownTarget(:final townId) => _InfoSheet(
-            title: GameScope.read(context).view.state.towns[townId]?.name ?? '',
-            body: context.l10n.yourTown,
-          ),
+        TownTarget(:final townId) => _OwnTownSheet(townId: townId),
         SiteTarget(:final site) => _InfoSheet(
             title: Names(context.l10n, context.lang, GameScope.read(context).view).site(site.defId),
             body: context.l10n.levelValue('${GameScope.read(context).view.state.sites[site.id]?.level ?? 1}'),
           ),
-        TownSiteTarget(:final site) => _InfoSheet(
-            title: site.outpostOnly ? context.l10n.outpostSite : context.l10n.freeTownSite,
-            body: '',
-          ),
+        TownSiteTarget(:final site) => _TownSiteSheet(siteId: site.id),
       },
     );
   }
@@ -153,6 +147,102 @@ class _InfoSheet extends StatelessWidget {
           children: [
             Text(title, style: Theme.of(context).textTheme.headlineSmall),
             if (body.isNotEmpty) Text(body),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OwnTownSheet extends StatelessWidget {
+  const _OwnTownSheet({required this.townId});
+
+  final String townId;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = GameScope.of(context);
+    final town = controller.view.state.towns[townId];
+    if (town == null) {
+      return const SizedBox.shrink();
+    }
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(town.name, style: Theme.of(context).textTheme.headlineSmall),
+            Text(context.l10n.yourTown),
+            const SizedBox(height: 12),
+            if (controller.town.id != townId)
+              FilledButton(
+                onPressed: () {
+                  controller.selectTown(townId);
+                  Navigator.pop(context);
+                },
+                child: Text(context.l10n.switchToTown),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A free town site: who may settle it and the button to send settlers (ECO-09).
+class _TownSiteSheet extends StatelessWidget {
+  const _TownSiteSheet({required this.siteId});
+
+  final String siteId;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = GameScope.of(context);
+    final game = controller.view;
+    final l10n = context.l10n;
+    final site = game.map.findTownSite(siteId);
+    if (site == null) {
+      return const SizedBox.shrink();
+    }
+    final island = game.map.region(site.regionId).island;
+    final town = controller.town;
+    final distance = WorldMap.distance(town.x, town.y, site.x, site.y);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(site.outpostOnly ? l10n.outpostSite : l10n.freeTownSite,
+                style: Theme.of(context).textTheme.headlineSmall),
+            Text(l10n.distanceTiles(distance.toStringAsFixed(1))),
+            const SizedBox(height: 8),
+            if (island)
+              Text(l10n.islandUnreachable)
+            else if (!site.outpostOnly) ...[
+              Text(l10n.foundTownCost(
+                formatAmount(game.balance.foundTownGold, context.lang),
+                '${game.state.towns.length + game.settlersUnderway}',
+                '${game.maxTowns}',
+              )),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                icon: const Icon(Icons.home_work),
+                onPressed: () {
+                  Navigator.pop(context);
+                  showModalBottomSheet<void>(
+                    context: context,
+                    showDragHandle: true,
+                    isScrollControlled: true,
+                    builder: (_) => SendTroopsSheet(targetId: siteId, mission: Mission.settle),
+                  );
+                },
+                label: Text(l10n.foundTownHere),
+              ),
+            ],
           ],
         ),
       ),
@@ -233,16 +323,17 @@ class CampSheet extends StatelessWidget {
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (_) => SendTroopsSheet(campId: campId, mission: mission),
+      builder: (_) => SendTroopsSheet(targetId: campId, mission: mission),
     );
   }
 }
 
-/// Picks troops for a raid or scouting mission and shows the travel time.
+/// Picks troops for a raid, scouting or settling mission and shows the travel time.
 class SendTroopsSheet extends StatefulWidget {
-  const SendTroopsSheet({super.key, required this.campId, required this.mission});
+  const SendTroopsSheet({super.key, required this.targetId, required this.mission});
 
-  final String campId;
+  /// A camp for raids and scouting, a town site for settling.
+  final String targetId;
   final Mission mission;
 
   @override
@@ -257,21 +348,37 @@ class _SendTroopsSheetState extends State<SendTroopsSheet> {
     final controller = GameScope.of(context);
     final game = controller.view;
     final town = controller.town;
-    final camp = game.state.camps[widget.campId];
+    final camp = game.state.camps[widget.targetId];
+    final site = game.map.findTownSite(widget.targetId);
     final l10n = context.l10n;
     final names = Names(l10n, context.lang, game);
-    if (camp == null) {
+    final target = camp != null ? (camp.x, camp.y) : (site != null ? (site.x, site.y) : null);
+    if (target == null) {
       return const SizedBox.shrink();
     }
+    bool allowed(String unitId) {
+      final def = game.content.unit(unitId);
+      return switch (widget.mission) {
+        Mission.raid => !def.isCivilian,
+        Mission.scout => def.isScout,
+        Mission.settle => true,
+      };
+    }
+
     final available = {
       for (final e in town.units.entries)
-        if (e.value > 0 && (widget.mission == Mission.raid || game.content.unit(e.key).isScout)) e.key: e.value,
+        if (e.value > 0 && allowed(e.key)) e.key: e.value,
     };
     final army = {
       for (final e in _picked.entries)
         if (e.value > 0) e.key: e.value.clamp(0, available[e.key] ?? 0).toInt(),
     };
-    final travel = army.isEmpty ? 0 : game.travelTime(town, camp, army);
+    final travel = army.isEmpty ? 0 : game.travelTimeTo(town, target.$1, target.$2, army);
+    final title = switch (widget.mission) {
+      Mission.scout => '${l10n.scoutAction} · ${names.place(widget.targetId)}',
+      Mission.raid => '${l10n.raidAction} · ${names.place(widget.targetId)}',
+      Mission.settle => l10n.settleAction,
+    };
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.viewInsetsOf(context).bottom),
@@ -279,10 +386,7 @@ class _SendTroopsSheetState extends State<SendTroopsSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              '${widget.mission == Mission.scout ? l10n.scoutAction : l10n.raidAction} · ${l10n.campLevel('${camp.level}')}',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
+            Text(title, style: Theme.of(context).textTheme.titleLarge),
             Text(l10n.chooseTroops),
             if (available.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(l10n.noUnits)),
             for (final e in available.entries)
@@ -308,7 +412,7 @@ class _SendTroopsSheetState extends State<SendTroopsSheet> {
                   ? null
                   : () {
                       final result = controller.run(
-                        (t) => SendTroopsCommand(t, town.id, widget.campId, army, widget.mission),
+                        (t) => SendTroopsCommand(t, town.id, widget.targetId, army, widget.mission),
                       );
                       if (reportResult(context, result)) {
                         Navigator.pop(context);

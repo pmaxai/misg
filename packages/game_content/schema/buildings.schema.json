@@ -140,6 +140,14 @@
                 }
               }
             }
+          },
+          "placement": {
+            "enum": [
+              "any",
+              "capital",
+              "colony",
+              "coastal"
+            ]
           }
         }
       }
