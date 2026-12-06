@@ -8,6 +8,7 @@ import 'package:misg/game/art.dart';
 import 'package:misg/game/game_controller.dart';
 import 'package:misg/services/services.dart';
 import 'package:misg/ui/app.dart';
+import 'package:misg/ui/more_tab.dart';
 
 void main() {
   final content = GameContent.parse(contentFiles, version: contentVersion);
@@ -50,6 +51,12 @@ void main() {
     await tester.tap(find.text('More'));
     await settle(tester);
     expect(find.text('Test realm'), findsOneWidget);
+    expect(find.text('Notifications'), findsOneWidget);
+    await tester.drag(
+      find.descendant(of: find.byType(MoreTab), matching: find.byType(Scrollable)).first,
+      const Offset(0, -500),
+    );
+    await settle(tester);
     expect(find.text('Developer tools'), findsOneWidget);
 
     controller.dispose();
