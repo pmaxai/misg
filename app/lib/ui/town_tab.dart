@@ -285,11 +285,14 @@ class _CitizensSection extends StatelessWidget {
             h.base.round().toString(),
             h.population.round().toString(),
             h.buildings.round().toString(),
+            h.tavern.round().toString(),
             h.research.round().toString(),
             h.corruption.round().toString(),
           ),
           style: Theme.of(context).textTheme.bodySmall,
         ),
+        if (town.level('tavern') > 0 && !town.wineServed)
+          Text(l10n.tavernNoWine, style: TextStyle(color: Theme.of(context).colorScheme.error)),
         const Divider(),
         Text(l10n.scholars, style: Theme.of(context).textTheme.titleSmall),
         if (scholarCap == 0)
@@ -462,6 +465,13 @@ class _BuildingSheet extends StatelessWidget {
           .toString()),
       'palace' => l10n.effectTowns((1 + def.effect(BuildingEffects.townSlots, level)).round().toString()),
       'governor' => l10n.effectCorruption((def.effect(BuildingEffects.corruptionReduction, level) * 100).round().toString()),
+      'tavern' => l10n.effectTavern(
+          def.effect(BuildingEffects.tavernHappiness, level).round().toString(),
+          formatAmount(def.effect(BuildingEffects.winePerHour, level), lang),
+        ),
+      'shipyard' => l10n.effectShipyard(
+          ((1 - def.effect(BuildingEffects.shipbuildTime, level, fallback: 1)) * 100).round().toString()),
+      'port' => l10n.effectPort,
       _ => '',
     };
   }

@@ -126,7 +126,7 @@ class Town {
         recruitQueue: [for (final o in r.objects('recruitQueue')) RecruitOrder.fromJson(o)],
         units: _ints(r, 'units'),
         ships: _ints(r, 'ships'),
-        shipQueue: [for (final o in r.objects('shipQueue')) RecruitOrder.fromJson(o)],
+        shipQueue: r.has('shipQueue') ? [for (final o in r.objects('shipQueue')) RecruitOrder.fromJson(o)] : null,
         growthPerHour: r.optNumber('growthPerHour', 0),
         productionPerHour: _doubles(r, 'productionPerHour'),
         wineServed: r.optBool('wineServed', false),

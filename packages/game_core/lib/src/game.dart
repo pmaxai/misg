@@ -176,7 +176,8 @@ class Game {
   /// Restores a world from its state; the map is generated again from the seed.
   factory Game.fromState(GameContent content, WorldState state, {List<Command>? log}) {
     final size = content.worldSizes[state.sizeId] ?? (throw ArgumentError.value(state.sizeId, 'size'));
-    final map = WorldMap.generate(seed: state.seed, size: size, barbarians: content.barbarians);
+    final map =
+        WorldMap.generate(seed: state.seed, size: size, barbarians: content.barbarians, version: state.mapVersion);
     final game = Game._(content, state, map, log ?? []);
     final fog = state.revealed;
     if (fog == null || fog.length != (map.width * map.height + 7) >> 3) {

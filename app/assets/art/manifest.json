@@ -91,5 +91,23 @@
   },
   "marker.settlers": {
     "color": "#AB47BC"
+  },
+  "building.port": {
+    "color": "#0277BD"
+  },
+  "building.shipyard": {
+    "color": "#4E342E"
+  },
+  "building.tavern": {
+    "color": "#AD1457"
+  },
+  "marker.expedition": {
+    "color": "#00ACC1"
+  },
+  "marker.transport": {
+    "color": "#FFD54F"
+  },
+  "map.fog": {
+    "color": "#20242E"
   }
 }

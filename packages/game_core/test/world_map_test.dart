@@ -165,6 +165,16 @@ void main() {
       expect(map.landmassAt(water.first, 0), -1);
     });
 
+    test('older generator versions stay available for older worlds', () {
+      final size = content.worldSizes['small']!;
+      final v1 = WorldMap.generate(seed: 42, size: size, barbarians: content.barbarians, version: 1);
+      final v2 = WorldMap.generate(seed: 42, size: size, barbarians: content.barbarians);
+      expect(v1.width, v2.width);
+      expect(v1.regions.where((r) => r.island).length, v2.regions.where((r) => r.island).length);
+      expect(() => WorldMap.generate(seed: 42, size: size, barbarians: content.barbarians, version: 99),
+          throwsArgumentError);
+    });
+
     test('unknown ids throw', () {
       expect(() => map.region('r9999'), throwsArgumentError);
       expect(() => map.townSite('x'), throwsArgumentError);

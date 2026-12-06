@@ -96,8 +96,10 @@ class WorldMap {
     required this.startTownSiteId,
   }) : _tiles = tiles;
 
-  /// Bumped whenever generation changes, so old saves can be detected.
-  static const int generatorVersion = 1;
+  /// Bumped whenever generation changes. Worlds keep the version they were
+  /// created with, so an old world is always generated the same way.
+  /// Version 2 puts the capital on the coast (SEA-01).
+  static const int generatorVersion = 2;
 
   /// Luxury sites found on islands.
   static const List<String> luxurySites = ['vineyard', 'marble_quarry', 'silver_mine'];
@@ -351,12 +353,21 @@ class WorldMap {
   }
 
   /// Generates a world. The same arguments always give the same map.
-  static WorldMap generate({required int seed, required WorldSize size, required BarbarianConfig barbarians}) =>
-      _Generator(seed, size, barbarians).run();
+  static WorldMap generate({
+    required int seed,
+    required WorldSize size,
+    required BarbarianConfig barbarians,
+    int version = generatorVersion,
+  }) {
+    if (version < 1 || version > generatorVersion) {
+      throw ArgumentError.value(version, 'version', 'unknown map generator version');
+    }
+    return _Generator(seed, size, barbarians, version).run();
+  }
 }
 
 class _Generator {
-  _Generator(this.seed, this.size, this.barbarians)
+  _Generator(this.seed, this.size, this.barbarians, this.version)
       : width = size.width,
         height = size.height,
         rng = Rng(seed ^ 0x51ED),
@@ -366,6 +377,7 @@ class _Generator {
   final int seed;
   final WorldSize size;
   final BarbarianConfig barbarians;
+  final int version;
   final int width;
   final int height;
   final Rng rng;
@@ -419,9 +431,11 @@ class _Generator {
     }
     final start = _chooseStart();
     _placeCamps(start);
-    // The capital sits on the coast where the region allows it, so the way
-    // to the islands is open from the start (SEA-01).
-    final startSite = start.townSites.firstWhere((s) => _nearWater(s.x, s.y, 2), orElse: () => start.townSites.first);
+    // From version 2 the capital sits on the coast, so the way to the
+    // islands is open from the start (SEA-01).
+    final startSite = version >= 2
+        ? start.townSites.firstWhere((s) => _nearWater(s.x, s.y, 2), orElse: () => start.townSites.first)
+        : start.townSites.first;
     return WorldMap._(
       seed: seed,
       width: width,
@@ -751,8 +765,13 @@ class _Generator {
     final targetY = cy;
     Region? best;
     var bestDistance = double.infinity;
+    final coastal = version >= 2 &&
+        regions.any((r) => !r.island && r.townSites.any((s) => _nearWater(s.x, s.y, 2)));
     for (final r in regions) {
       if (r.island || r.townSites.isEmpty) {
+        continue;
+      }
+      if (coastal && !r.townSites.any((s) => _nearWater(s.x, s.y, 2))) {
         continue;
       }
       final d = WorldMap.distance(r.x, r.y, targetX.round(), targetY.round());
