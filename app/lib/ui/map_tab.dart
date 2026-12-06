@@ -36,18 +36,7 @@ class _MapTabState extends State<MapTab> {
   Widget build(BuildContext context) {
     final controller = GameScope.of(context);
     final view = controller.view;
-    var game = _game;
-    if (game == null) {
-      game = _game = WorldMapGame(
-        worldMap: view.map,
-        art: GameScope.artOf(context),
-        view: view,
-        onTarget: (target) => _showTarget(context, target),
-      );
-      if (!widget.active) {
-        game.pauseEngine();
-      }
-    }
+    final game = _game ?? _create(context, view);
     game
       ..view = view
       ..showFps = controller.services.devTools && controller.settings.showFps;
@@ -108,6 +97,19 @@ class _MapTabState extends State<MapTab> {
         ),
       ],
     );
+  }
+
+  WorldMapGame _create(BuildContext context, Game view) {
+    final game = _game = WorldMapGame(
+      worldMap: view.map,
+      art: GameScope.artOf(context),
+      view: view,
+      onTarget: (target) => _showTarget(context, target),
+    );
+    if (!widget.active) {
+      game.pauseEngine();
+    }
+    return game;
   }
 
   void _showTarget(BuildContext context, MapTarget target) {
