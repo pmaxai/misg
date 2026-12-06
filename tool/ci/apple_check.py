@@ -127,6 +127,13 @@ def main() -> int:
         kinds = [c["attributes"].get("certificateType") for c in certs.json().get("data", [])]
         counts = {k: kinds.count(k) for k in sorted(set(kinds))}
         report.append(f"Certificates visible: {len(kinds)} {counts}")
+        for c in certs.json().get("data", []):
+            a = c["attributes"]
+            if a.get("certificateType") in ("DEVELOPMENT", "DISTRIBUTION"):
+                report.append(
+                    f"  {a.get('certificateType')}: '{a.get('name')}' / '{a.get('displayName')}' "
+                    f"expires {str(a.get('expirationDate'))[:10]}"
+                )
     else:
         report.append(certs.text[:500])
 

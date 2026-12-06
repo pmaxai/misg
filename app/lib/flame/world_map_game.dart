@@ -136,6 +136,10 @@ class WorldMapGame extends FlameGame {
     if (camp != null) {
       return isoCenter(camp.x, camp.y);
     }
+    final site = worldMap.findTownSite(id);
+    if (site != null) {
+      return isoCenter(site.x, site.y);
+    }
     return null;
   }
 
@@ -309,6 +313,7 @@ class _OverlayLayer extends Component {
       final colorId = switch (m.kind) {
         MovementKind.raid || MovementKind.scout => 'marker.raid',
         MovementKind.returning => 'marker.return',
+        MovementKind.settle => 'marker.settlers',
         MovementKind.barbarianRaid || MovementKind.barbarianReturn => 'marker.barbarians',
       };
       _stroke

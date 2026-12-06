@@ -131,6 +131,9 @@ class WorldMap {
 
   TownSite townSite(String id) => _townSites[id] ?? (throw ArgumentError.value(id, 'town site'));
 
+  /// The town site with [id], or null.
+  TownSite? findTownSite(String id) => _townSites[id];
+
   MapSite site(String id) => _sites[id] ?? (throw ArgumentError.value(id, 'site'));
 
   Iterable<MapSite> get allSites => _sites.values;

@@ -105,6 +105,9 @@ void main() {
       final files = contentJson();
       final buildings = files['buildings']!['buildings']! as List<Object?>;
       ((buildings[2] as Map<String, Object?>)['requires'] as Map<String, Object?>)['buildings'] = {'castle': 1};
+      (buildings[1] as Map<String, Object?>)['placement'] = 'moon';
+      ((files['balance']!['foundTown']! as Map<String, Object?>)['resources'] as Map<String, Object?>)['gold'] = 1;
+      ((files['balance']!['foundTown']! as Map<String, Object?>)['buildings'] as Map<String, Object?>)['keep'] = 1;
       ((buildings[3] as Map<String, Object?>)['cost'] as Map<String, Object?>)['base'] = {'gold': 10};
       (buildings[4] as Map<String, Object?>)['slot'] = 0;
       (buildings[5] as Map<String, Object?>)['startLevel'] = 99;
@@ -158,6 +161,9 @@ void main() {
             contains('unknown unit "dragon"'),
             contains('barbarian stock: "gold"'),
             contains('world size "medium" is required'),
+            contains('unknown placement "moon"'),
+            contains('new town: "gold"'),
+            contains('new town: unknown building "keep"'),
           ]),
         )),
       );

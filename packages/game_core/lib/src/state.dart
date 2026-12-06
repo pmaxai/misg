@@ -272,6 +272,9 @@ enum MovementKind {
 
   /// Barbarians going back to their camp.
   barbarianReturn,
+
+  /// Settlers on the way to found a town on a free site.
+  settle,
 }
 
 /// Troops travelling between two places.
@@ -309,7 +312,11 @@ class Movement {
 
   bool get isIncomingAttack => kind == MovementKind.barbarianRaid;
 
-  bool get isPlayers => kind == MovementKind.raid || kind == MovementKind.scout || kind == MovementKind.returning;
+  bool get isPlayers =>
+      kind == MovementKind.raid ||
+      kind == MovementKind.scout ||
+      kind == MovementKind.returning ||
+      kind == MovementKind.settle;
 
   Map<String, Object?> toJson() => {
         'id': id,
@@ -333,6 +340,9 @@ enum ReportKind {
 
   /// A player town was attacked.
   defense,
+
+  /// Settlers arrived at a town site (attackerWon: the town was founded).
+  settle,
 }
 
 /// A battle or scouting report (MIL-03).
@@ -450,6 +460,7 @@ class WorldState {
     List<Report>? reports,
     this.protectionEndsAt = 0,
     this.nextBarbarianRaidAt = 0,
+    this.capitalId = '',
   })  : technologies = technologies ?? {},
         towns = towns ?? {},
         sites = sites ?? {},
@@ -483,6 +494,7 @@ class WorldState {
       reports: [for (final m in r.objects('reports')) Report.fromJson(m)],
       protectionEndsAt: r.integer('protectionEndsAt'),
       nextBarbarianRaidAt: r.integer('nextBarbarianRaidAt'),
+      capitalId: r.optString('capital') ?? (r.objects('towns').isEmpty ? '' : r.objects('towns').first.string('id')),
     );
   }
 
@@ -520,6 +532,9 @@ class WorldState {
   int protectionEndsAt;
   int nextBarbarianRaidAt;
 
+  /// The first town; only it may build the palace.
+  String capitalId;
+
   /// Returns a fresh id with [prefix], such as `t3` or `m12`.
   String newId(String prefix) => '$prefix${nextId++}';
 
@@ -547,6 +562,7 @@ class WorldState {
         'reports': [for (final r in reports) r.toJson()],
         'protectionEndsAt': protectionEndsAt,
         'nextBarbarianRaidAt': nextBarbarianRaidAt,
+        'capital': capitalId,
       };
 
   /// A deep copy.

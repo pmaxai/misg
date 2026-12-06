@@ -57,7 +57,8 @@
               "infantry",
               "cavalry",
               "ranged",
-              "scout"
+              "scout",
+              "civilian"
             ]
           },
           "attack": {

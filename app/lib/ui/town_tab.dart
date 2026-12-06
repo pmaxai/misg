@@ -8,6 +8,7 @@ import '../flame/town_game.dart';
 import '../game/format.dart';
 import '../game/game_scope.dart';
 import 'common.dart';
+import 'empire_page.dart';
 import 'names.dart';
 
 /// The town: isometric view, construction, citizens, sites and buildings.
@@ -85,6 +86,9 @@ class _TownHeader extends StatelessWidget {
     final town = controller.town;
     final happiness = game.happiness(town);
     final theme = Theme.of(context);
+    final l10n = context.l10n;
+    final towns = game.state.towns.values.toList();
+    final corruption = game.corruption(town);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
       child: Row(
@@ -93,17 +97,44 @@ class _TownHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(townName, style: theme.textTheme.titleLarge),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(townName, style: theme.textTheme.titleLarge, overflow: TextOverflow.ellipsis),
+                    ),
+                    if (game.isCapital(town) && towns.length > 1) ...[
+                      const SizedBox(width: 6),
+                      Icon(Icons.star, size: 16, color: theme.colorScheme.primary, semanticLabel: l10n.capitalBadge),
+                    ],
+                  ],
+                ),
                 Text(
-                  '${context.l10n.happiness(happiness.total.round().toString())} · '
-                  '${context.l10n.growthPerHour(formatRate(town.growthPerHour, context.lang))}',
+                  [
+                    l10n.happiness(happiness.total.round().toString()),
+                    l10n.growthPerHour(formatRate(town.growthPerHour, context.lang)),
+                    if (corruption > 0) l10n.corruptionValue((corruption * 100).round().toString()),
+                  ].join(' · '),
                   style: theme.textTheme.bodySmall,
                 ),
               ],
             ),
           ),
+          if (towns.length > 1)
+            PopupMenuButton<String>(
+              tooltip: l10n.switchTown,
+              icon: const Icon(Icons.swap_vert),
+              onSelected: controller.selectTown,
+              itemBuilder: (_) => [
+                for (final t in towns) PopupMenuItem(value: t.id, child: Text(t.name)),
+              ],
+            ),
           IconButton(
-            tooltip: context.l10n.renameTown,
+            tooltip: l10n.empireTitle,
+            icon: const Icon(Icons.dashboard),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const EmpirePage())),
+          ),
+          IconButton(
+            tooltip: l10n.renameTown,
             icon: const Icon(Icons.edit),
             onPressed: () => _rename(context, townName),
           ),
@@ -255,6 +286,7 @@ class _CitizensSection extends StatelessWidget {
             h.population.round().toString(),
             h.buildings.round().toString(),
             h.research.round().toString(),
+            h.corruption.round().toString(),
           ),
           style: Theme.of(context).textTheme.bodySmall,
         ),
@@ -428,6 +460,8 @@ class _BuildingSheet extends StatelessWidget {
       'barracks' => l10n.effectRecruit(((1 - def.effect(BuildingEffects.recruitTime, level, fallback: 1)) * 100)
           .round()
           .toString()),
+      'palace' => l10n.effectTowns((1 + def.effect(BuildingEffects.townSlots, level)).round().toString()),
+      'governor' => l10n.effectCorruption((def.effect(BuildingEffects.corruptionReduction, level) * 100).round().toString()),
       _ => '',
     };
   }

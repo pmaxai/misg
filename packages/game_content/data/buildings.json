@@ -2,82 +2,277 @@
   "buildings": [
     {
       "id": "town_hall",
-      "name": {"en": "Town hall"},
-      "description": {"en": "The heart of the town. Each level makes room for more citizens and speeds up construction."},
+      "name": {
+        "en": "Town hall"
+      },
+      "description": {
+        "en": "The heart of the town. Each level makes room for more citizens and speeds up construction."
+      },
       "slot": 0,
       "maxLevel": 20,
       "startLevel": 1,
-      "cost": {"base": {"wood": 160, "stone": 60}, "factor": 1.3},
-      "time": {"baseSeconds": 300, "factor": 1.25},
+      "cost": {
+        "base": {
+          "wood": 160,
+          "stone": 60
+        },
+        "factor": 1.3
+      },
+      "time": {
+        "baseSeconds": 300,
+        "factor": 1.25
+      },
       "effects": {
-        "citizenCap": {"base": 40, "perLevel": 30},
-        "buildTime": {"base": 1.0, "perLevel": -0.02}
-      }
+        "citizenCap": {
+          "base": 40,
+          "perLevel": 30
+        },
+        "buildTime": {
+          "base": 1.0,
+          "perLevel": -0.02
+        }
+      },
+      "placement": "any"
     },
     {
       "id": "warehouse",
-      "name": {"en": "Warehouse"},
-      "description": {"en": "Stores more of every resource and hides part of it from raiders."},
+      "name": {
+        "en": "Warehouse"
+      },
+      "description": {
+        "en": "Stores more of every resource and hides part of it from raiders."
+      },
       "slot": 1,
       "maxLevel": 20,
       "startLevel": 1,
-      "cost": {"base": {"wood": 120, "stone": 40}, "factor": 1.28},
-      "time": {"baseSeconds": 240, "factor": 1.22},
+      "cost": {
+        "base": {
+          "wood": 120,
+          "stone": 40
+        },
+        "factor": 1.28
+      },
+      "time": {
+        "baseSeconds": 240,
+        "factor": 1.22
+      },
       "effects": {
-        "storage": {"base": 1000, "factor": 1.25},
-        "hiddenFraction": {"base": 0, "perLevel": 0.01}
-      }
+        "storage": {
+          "base": 1000,
+          "factor": 1.25
+        },
+        "hiddenFraction": {
+          "base": 0,
+          "perLevel": 0.01
+        }
+      },
+      "placement": "any"
     },
     {
       "id": "academy",
-      "name": {"en": "Academy"},
-      "description": {"en": "Scholars study here and produce research points."},
+      "name": {
+        "en": "Academy"
+      },
+      "description": {
+        "en": "Scholars study here and produce research points."
+      },
       "slot": 2,
       "maxLevel": 20,
-      "cost": {"base": {"wood": 200, "stone": 80}, "factor": 1.3},
-      "time": {"baseSeconds": 600, "factor": 1.25},
-      "requires": {"buildings": {"town_hall": 2}},
+      "cost": {
+        "base": {
+          "wood": 200,
+          "stone": 80
+        },
+        "factor": 1.3
+      },
+      "time": {
+        "baseSeconds": 600,
+        "factor": 1.25
+      },
+      "requires": {
+        "buildings": {
+          "town_hall": 2
+        }
+      },
       "effects": {
-        "scholarCap": {"base": 0, "perLevel": 8}
-      }
+        "scholarCap": {
+          "base": 0,
+          "perLevel": 8
+        }
+      },
+      "placement": "any"
     },
     {
       "id": "barracks",
-      "name": {"en": "Barracks"},
-      "description": {"en": "Trains land units. Higher levels train faster and unlock stronger units."},
+      "name": {
+        "en": "Barracks"
+      },
+      "description": {
+        "en": "Trains land units. Higher levels train faster and unlock stronger units."
+      },
       "slot": 3,
       "maxLevel": 20,
-      "cost": {"base": {"wood": 180, "stone": 60, "iron": 40}, "factor": 1.28},
-      "time": {"baseSeconds": 480, "factor": 1.24},
-      "requires": {"buildings": {"town_hall": 2}},
+      "cost": {
+        "base": {
+          "wood": 180,
+          "stone": 60,
+          "iron": 40
+        },
+        "factor": 1.28
+      },
+      "time": {
+        "baseSeconds": 480,
+        "factor": 1.24
+      },
+      "requires": {
+        "buildings": {
+          "town_hall": 2
+        }
+      },
       "effects": {
-        "recruitTime": {"base": 1.0, "perLevel": -0.03}
-      }
+        "recruitTime": {
+          "base": 1.0,
+          "perLevel": -0.03
+        }
+      },
+      "placement": "any"
     },
     {
       "id": "wall",
-      "name": {"en": "Town wall"},
-      "description": {"en": "Each level adds 5% to the defence of the troops in town."},
+      "name": {
+        "en": "Town wall"
+      },
+      "description": {
+        "en": "Each level adds 5% to the defence of the troops in town."
+      },
       "slot": 4,
       "maxLevel": 20,
-      "cost": {"base": {"wood": 100, "stone": 160}, "factor": 1.3},
-      "time": {"baseSeconds": 420, "factor": 1.24},
-      "requires": {"buildings": {"town_hall": 3}},
+      "cost": {
+        "base": {
+          "wood": 100,
+          "stone": 160
+        },
+        "factor": 1.3
+      },
+      "time": {
+        "baseSeconds": 420,
+        "factor": 1.24
+      },
+      "requires": {
+        "buildings": {
+          "town_hall": 3
+        }
+      },
       "effects": {
-        "defense": {"base": 0, "perLevel": 0.05}
-      }
+        "defense": {
+          "base": 0,
+          "perLevel": 0.05
+        }
+      },
+      "placement": "any"
     },
     {
       "id": "chapel",
-      "name": {"en": "Chapel"},
-      "description": {"en": "Culture keeps citizens content. Each level adds happiness."},
+      "name": {
+        "en": "Chapel"
+      },
+      "description": {
+        "en": "Culture keeps citizens content. Each level adds happiness."
+      },
       "slot": 5,
       "maxLevel": 20,
-      "cost": {"base": {"wood": 140, "stone": 100}, "factor": 1.3},
-      "time": {"baseSeconds": 540, "factor": 1.25},
-      "requires": {"buildings": {"town_hall": 2}},
+      "cost": {
+        "base": {
+          "wood": 140,
+          "stone": 100
+        },
+        "factor": 1.3
+      },
+      "time": {
+        "baseSeconds": 540,
+        "factor": 1.25
+      },
+      "requires": {
+        "buildings": {
+          "town_hall": 2
+        }
+      },
       "effects": {
-        "happiness": {"base": 0, "perLevel": 15}
+        "happiness": {
+          "base": 0,
+          "perLevel": 15
+        }
+      },
+      "placement": "any"
+    },
+    {
+      "id": "palace",
+      "name": {
+        "en": "Palace"
+      },
+      "description": {
+        "en": "Seat of your rule, built in the capital only. Each level allows one more town."
+      },
+      "slot": 6,
+      "placement": "capital",
+      "maxLevel": 10,
+      "cost": {
+        "base": {
+          "wood": 600,
+          "stone": 500,
+          "iron": 200
+        },
+        "factor": 1.45
+      },
+      "time": {
+        "baseSeconds": 1800,
+        "factor": 1.3
+      },
+      "requires": {
+        "buildings": {
+          "town_hall": 4
+        }
+      },
+      "effects": {
+        "townSlots": {
+          "base": 0,
+          "perLevel": 1
+        }
+      }
+    },
+    {
+      "id": "governor",
+      "name": {
+        "en": "Governor's residence"
+      },
+      "description": {
+        "en": "Built in towns other than the capital. Each level cuts corruption there."
+      },
+      "slot": 7,
+      "placement": "colony",
+      "maxLevel": 10,
+      "cost": {
+        "base": {
+          "wood": 400,
+          "stone": 300,
+          "iron": 100
+        },
+        "factor": 1.4
+      },
+      "time": {
+        "baseSeconds": 1200,
+        "factor": 1.3
+      },
+      "requires": {
+        "buildings": {
+          "town_hall": 2
+        }
+      },
+      "effects": {
+        "corruptionReduction": {
+          "base": 0,
+          "perLevel": 0.08
+        }
       }
     }
   ]

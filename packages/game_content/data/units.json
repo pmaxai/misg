@@ -2,63 +2,198 @@
   "units": [
     {
       "id": "spearman",
-      "name": {"en": "Spearman"},
-      "description": {"en": "Cheap defender, strong against cavalry. Carries plenty of loot."},
+      "name": {
+        "en": "Spearman"
+      },
+      "description": {
+        "en": "Cheap defender, strong against cavalry. Carries plenty of loot."
+      },
       "class": "infantry",
       "attack": 10,
-      "defense": {"infantry": 15, "cavalry": 45, "ranged": 20},
+      "defense": {
+        "infantry": 15,
+        "cavalry": 45,
+        "ranged": 20
+      },
       "speedMinutesPerTile": 18,
       "carry": 25,
-      "cost": {"wood": 50, "stone": 30, "iron": 10},
+      "cost": {
+        "wood": 50,
+        "stone": 30,
+        "iron": 10
+      },
       "citizens": 1,
       "upkeepGoldPerHour": 1,
       "trainSeconds": 300,
-      "requires": {"buildings": {"barracks": 1}}
+      "requires": {
+        "buildings": {
+          "barracks": 1
+        }
+      }
     },
     {
       "id": "swordsman",
-      "name": {"en": "Swordsman"},
-      "description": {"en": "Solid defender, strong against infantry. Slow."},
+      "name": {
+        "en": "Swordsman"
+      },
+      "description": {
+        "en": "Solid defender, strong against infantry. Slow."
+      },
       "class": "infantry",
       "attack": 25,
-      "defense": {"infantry": 50, "cavalry": 15, "ranged": 40},
+      "defense": {
+        "infantry": 50,
+        "cavalry": 15,
+        "ranged": 40
+      },
       "speedMinutesPerTile": 22,
       "carry": 15,
-      "cost": {"wood": 30, "stone": 30, "iron": 70},
+      "cost": {
+        "wood": 30,
+        "stone": 30,
+        "iron": 70
+      },
       "citizens": 1,
       "upkeepGoldPerHour": 1,
       "trainSeconds": 420,
-      "requires": {"buildings": {"barracks": 2}, "research": ["smithing"]}
+      "requires": {
+        "buildings": {
+          "barracks": 2
+        },
+        "research": [
+          "smithing"
+        ]
+      }
     },
     {
       "id": "axeman",
-      "name": {"en": "Axeman"},
-      "description": {"en": "Cheap attacker. Weak in defence."},
+      "name": {
+        "en": "Axeman"
+      },
+      "description": {
+        "en": "Cheap attacker. Weak in defence."
+      },
       "class": "infantry",
       "attack": 40,
-      "defense": {"infantry": 10, "cavalry": 5, "ranged": 10},
+      "defense": {
+        "infantry": 10,
+        "cavalry": 5,
+        "ranged": 10
+      },
       "speedMinutesPerTile": 18,
       "carry": 10,
-      "cost": {"wood": 60, "stone": 30, "iron": 40},
+      "cost": {
+        "wood": 60,
+        "stone": 30,
+        "iron": 40
+      },
       "citizens": 1,
       "upkeepGoldPerHour": 1,
       "trainSeconds": 360,
-      "requires": {"buildings": {"barracks": 3}, "research": ["axe_drill"]}
+      "requires": {
+        "buildings": {
+          "barracks": 3
+        },
+        "research": [
+          "axe_drill"
+        ]
+      }
     },
     {
       "id": "scout",
-      "name": {"en": "Scout"},
-      "description": {"en": "Fast rider who spies on a target's troops and stock. Does not fight."},
+      "name": {
+        "en": "Scout"
+      },
+      "description": {
+        "en": "Fast rider who spies on a target's troops and stock. Does not fight."
+      },
       "class": "scout",
       "attack": 0,
-      "defense": {"infantry": 2, "cavalry": 1, "ranged": 2},
+      "defense": {
+        "infantry": 2,
+        "cavalry": 1,
+        "ranged": 2
+      },
       "speedMinutesPerTile": 9,
       "carry": 0,
-      "cost": {"wood": 50, "stone": 50, "iron": 20},
+      "cost": {
+        "wood": 50,
+        "stone": 50,
+        "iron": 20
+      },
       "citizens": 1,
       "upkeepGoldPerHour": 1,
       "trainSeconds": 240,
-      "requires": {"buildings": {"barracks": 1}}
+      "requires": {
+        "buildings": {
+          "barracks": 1
+        }
+      }
+    },
+    {
+      "id": "light_cavalry",
+      "name": {
+        "en": "Light cavalry"
+      },
+      "description": {
+        "en": "Fast raider that carries a lot. Weak against spearmen."
+      },
+      "class": "cavalry",
+      "attack": 50,
+      "defense": {
+        "infantry": 15,
+        "cavalry": 20,
+        "ranged": 15
+      },
+      "speedMinutesPerTile": 10,
+      "carry": 60,
+      "cost": {
+        "wood": 100,
+        "stone": 80,
+        "iron": 150
+      },
+      "citizens": 2,
+      "upkeepGoldPerHour": 2,
+      "trainSeconds": 600,
+      "requires": {
+        "buildings": {
+          "barracks": 5
+        },
+        "research": [
+          "horsemanship"
+        ]
+      }
+    },
+    {
+      "id": "settlers",
+      "name": {
+        "en": "Settlers"
+      },
+      "description": {
+        "en": "Twenty citizens with tools and supplies. Send them to a free town site to found a town."
+      },
+      "class": "civilian",
+      "attack": 0,
+      "defense": {
+        "infantry": 2,
+        "cavalry": 2,
+        "ranged": 2
+      },
+      "speedMinutesPerTile": 25,
+      "carry": 0,
+      "cost": {
+        "wood": 600,
+        "stone": 400,
+        "iron": 200
+      },
+      "citizens": 20,
+      "upkeepGoldPerHour": 3,
+      "trainSeconds": 3600,
+      "requires": {
+        "buildings": {
+          "town_hall": 3
+        }
+      }
     }
   ]
 }

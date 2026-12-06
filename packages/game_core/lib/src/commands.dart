@@ -28,6 +28,11 @@ enum CommandError {
   unknownMovement,
   recallTooLate,
   invalidName,
+  townLimit,
+  notEnoughGold,
+  notHere,
+  wrongMission,
+  siteTaken,
 }
 
 /// The result of running a command.
@@ -213,8 +218,8 @@ final class RecruitCommand extends Command {
   Command at(int time) => RecruitCommand(time, townId, unitId, count);
 }
 
-/// What troops sent out should do (MIL-04).
-enum Mission { raid, scout }
+/// What troops sent out should do (MIL-04, ECO-09).
+enum Mission { raid, scout, settle }
 
 /// Send troops from a town to a target.
 final class SendTroopsCommand extends Command {

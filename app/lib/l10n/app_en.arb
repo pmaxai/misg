@@ -218,7 +218,7 @@
   },
   "renameTown": "Rename town",
   "townName": "Town name",
-  "happinessBreakdown": "Base {base} · Population {population} · Buildings {buildings} · Research {research}",
+  "happinessBreakdown": "Base {base} · Population {population} · Buildings {buildings} · Research {research} · Corruption {corruption}",
   "@happinessBreakdown": {
     "placeholders": {
       "base": {
@@ -231,6 +231,9 @@
         "type": "String"
       },
       "research": {
+        "type": "String"
+      },
+      "corruption": {
         "type": "String"
       }
     }
@@ -795,6 +798,124 @@
         "type": "String"
       },
       "total": {
+        "type": "String"
+      }
+    }
+  },
+  "errTownLimit": "Your palace allows no more towns. Raise its level first.",
+  "errNotEnoughGold": "Not enough gold.",
+  "errNotHere": "That can't be built or done in this town.",
+  "errWrongMission": "These troops can't do that. Settlers only found towns.",
+  "errSiteTaken": "Someone is already settling or living there.",
+  "movementSettle": "Settlers to {target}",
+  "@movementSettle": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "reportSettleWon": "{town} was founded",
+  "@reportSettleWon": {
+    "placeholders": {
+      "town": {
+        "type": "String"
+      }
+    }
+  },
+  "reportSettleLost": "Settlers found the site taken and turned back",
+  "foundTownHere": "Found a town here",
+  "foundTownCost": "Needs one settlers unit and {gold} gold. Towns: {current} of {max}.",
+  "@foundTownCost": {
+    "placeholders": {
+      "gold": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "settleAction": "Found a town",
+  "effectTowns": "allows {value} towns in total",
+  "@effectTowns": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "effectCorruption": "cuts corruption by {value}%",
+  "@effectCorruption": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "corruptionValue": "Corruption {value}%",
+  "@corruptionValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "empireTitle": "Your realm",
+  "empireTimers": "All timers",
+  "noTimers": "Nothing is running.",
+  "switchTown": "Switch town",
+  "switchToTown": "Go to this town",
+  "capitalBadge": "Capital",
+  "townsOf": "Towns: {current} of {max}",
+  "@townsOf": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "timerBuild": "{building} level {level} · {town}",
+  "@timerBuild": {
+    "placeholders": {
+      "building": {
+        "type": "String"
+      },
+      "level": {
+        "type": "String"
+      },
+      "town": {
+        "type": "String"
+      }
+    }
+  },
+  "timerRecruit": "{count} {unit} · {town}",
+  "@timerRecruit": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "town": {
+        "type": "String"
+      }
+    }
+  },
+  "timerSite": "{site} level {level}",
+  "@timerSite": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      },
+      "level": {
         "type": "String"
       }
     }
