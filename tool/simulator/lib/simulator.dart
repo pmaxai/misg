@@ -404,7 +404,7 @@ class Bot {
       final n = math.max(0, math.min(room, math.min(share, workers)));
       plan[site.id] = n;
     }
-    var left = workers - plan.values.fold(0, (a, b) => a + b);
+    var left = workers - plan.values.fold<int>(0, (a, b) => a + b);
     for (final site in order) {
       if (left <= 0) {
         break;

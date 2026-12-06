@@ -43,14 +43,19 @@ class _GameShellState extends State<GameShell> {
     }
 
     final alerts = game.incomingAttacks.length + game.unreadReports;
+    return LayoutBuilder(builder: (context, constraints) => _layout(context, constraints.maxWidth, alerts));
+  }
+
+  Widget _layout(BuildContext context, double width, int alerts) {
+    final game = GameScope.of(context).view;
+    final l10n = context.l10n;
+    final wide = width >= wideLayoutWidth;
     final armyIcon = Badge(
       isLabelVisible: alerts > 0,
       label: Text('$alerts'),
       backgroundColor: game.incomingAttacks.isNotEmpty ? Theme.of(context).colorScheme.error : null,
       child: const Icon(Icons.shield),
     );
-    final width = MediaQuery.sizeOf(context).width;
-    final wide = width >= wideLayoutWidth;
     // Lists keep a readable width on large screens; the map uses all of it.
     Widget readable(Widget child) => wide
         ? Align(
