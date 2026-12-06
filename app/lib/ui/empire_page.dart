@@ -1,3 +1,4 @@
+import 'package:game_core/game_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../game/format.dart';
@@ -18,55 +19,7 @@ class EmpirePage extends StatelessWidget {
     final names = Names(l10n, lang, game);
     final theme = Theme.of(context);
 
-    final timers = <({int time, String text, IconData icon})>[];
-    for (final town in game.state.towns.values) {
-      for (final o in town.buildQueue) {
-        timers.add((
-          time: o.endAt,
-          text: l10n.timerBuild(names.building(o.buildingId), '${o.targetLevel}', town.name),
-          icon: Icons.construction,
-        ));
-      }
-      for (final o in town.recruitQueue) {
-        timers.add((
-          time: o.endAt,
-          text: l10n.timerRecruit('${o.count - o.delivered}', names.unit(o.unitId), town.name),
-          icon: Icons.groups,
-        ));
-      }
-      for (final o in town.shipQueue) {
-        timers.add((
-          time: o.endAt,
-          text: l10n.timerRecruit('${o.count - o.delivered}', names.ship(o.unitId), town.name),
-          icon: Icons.sailing,
-        ));
-      }
-    }
-    for (final route in game.state.tradeRoutes) {
-      final to = game.state.towns[route.toId];
-      timers.add((
-        time: route.nextAt,
-        text: l10n.routeSummary(names.goods({for (final e in route.goods.entries) e.key: e.value.toDouble()}),
-            to?.name ?? '', formatDuration(route.intervalMs)),
-        icon: Icons.sync_alt,
-      ));
-    }
-    for (final site in game.state.sites.values) {
-      final ends = site.upgradeEndsAt;
-      if (ends != null) {
-        timers.add((time: ends, text: l10n.timerSite(names.site(site.defId), '${site.level + 1}'), icon: Icons.forest));
-      }
-    }
-    for (final m in game.state.movements) {
-      if (m.isPlayers || game.isSpotted(m)) {
-        timers.add((
-          time: m.arriveAt,
-          text: names.movementTitle(m),
-          icon: m.isIncomingAttack ? Icons.warning_amber : Icons.directions_walk,
-        ));
-      }
-    }
-    timers.sort((a, b) => a.time.compareTo(b.time));
+    final timers = runningTimers(game, names);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.empireTitle)),
@@ -143,4 +96,59 @@ class EmpirePage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Every running timer across all towns, soonest first (PRG-09).
+List<({int time, String text, IconData icon})> runningTimers(Game game, Names names) {
+  final l10n = names.l10n;
+  final timers = <({int time, String text, IconData icon})>[];
+  for (final town in game.state.towns.values) {
+    for (final o in town.buildQueue) {
+      timers.add((
+        time: o.endAt,
+        text: l10n.timerBuild(names.building(o.buildingId), '${o.targetLevel}', town.name),
+        icon: Icons.construction,
+      ));
+    }
+    for (final o in town.recruitQueue) {
+      timers.add((
+        time: o.endAt,
+        text: l10n.timerRecruit('${o.count - o.delivered}', names.unit(o.unitId), town.name),
+        icon: Icons.groups,
+      ));
+    }
+    for (final o in town.shipQueue) {
+      timers.add((
+        time: o.endAt,
+        text: l10n.timerRecruit('${o.count - o.delivered}', names.ship(o.unitId), town.name),
+        icon: Icons.sailing,
+      ));
+    }
+  }
+  for (final route in game.state.tradeRoutes) {
+    final to = game.state.towns[route.toId];
+    timers.add((
+      time: route.nextAt,
+      text: l10n.routeSummary(names.goods({for (final e in route.goods.entries) e.key: e.value.toDouble()}),
+          to?.name ?? '', formatDuration(route.intervalMs)),
+      icon: Icons.sync_alt,
+    ));
+  }
+  for (final site in game.state.sites.values) {
+    final ends = site.upgradeEndsAt;
+    if (ends != null) {
+      timers.add((time: ends, text: l10n.timerSite(names.site(site.defId), '${site.level + 1}'), icon: Icons.forest));
+    }
+  }
+  for (final m in game.state.movements) {
+    if (m.isPlayers || game.isSpotted(m)) {
+      timers.add((
+        time: m.arriveAt,
+        text: names.movementTitle(m),
+        icon: m.isIncomingAttack ? Icons.warning_amber : Icons.directions_walk,
+      ));
+    }
+  }
+  timers.sort((a, b) => a.time.compareTo(b.time));
+  return timers;
 }

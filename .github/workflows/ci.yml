@@ -86,13 +86,14 @@ jobs:
       - name: game_core stays pure Dart
         run: python3 tool/ci/check_pure_dart.py
       - name: Get packages
-        run: tool/ci/step.sh "pub get (core)" bash -c "cd packages/game_content && dart pub get && cd ../game_core && dart pub get"
+        run: tool/ci/step.sh "pub get (core)" bash -c "cd packages/game_content && dart pub get && cd ../game_core && dart pub get && cd ../../tool/simulator && dart pub get"
       - name: Analyze
         run: |
           set +e
           python3 tool/ci/analyze.py packages/game_content packages/game_content; a=$?
           python3 tool/ci/analyze.py packages/game_core packages/game_core; b=$?
-          exit $(( a || b ))
+          python3 tool/ci/analyze.py tool/simulator tool/simulator; c=$?
+          exit $(( a || b || c ))
       - name: Test with coverage
         working-directory: packages/game_core
         run: |
@@ -101,6 +102,17 @@ jobs:
           status=$?
           python3 ../../tool/ci/test_report.py "Core tests" test-report.json || status=1
           exit $status
+      - name: Simulator tests
+        working-directory: tool/simulator
+        run: |
+          set +e
+          dart test --reporter expanded --file-reporter json:test-report.json
+          status=$?
+          python3 ../ci/test_report.py "Simulator tests" test-report.json || status=1
+          exit $status
+      - name: Balance simulator (TEC-08)
+        working-directory: tool/simulator
+        run: dart run bin/simulate.dart --seeds 1,2,3,4,5 --days 8 --speed 1 --size medium --github
       - name: Coverage at least 90%
         working-directory: packages/game_core
         run: |

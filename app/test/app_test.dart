@@ -4,12 +4,14 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_content/game_content.dart';
 import 'package:game_core/game_core.dart';
+import 'package:material_ui/material_ui.dart' show Icons, NavigationRail;
 import 'package:misg/game/art.dart';
 import 'package:misg/game/game_controller.dart';
 import 'package:misg/services/services.dart';
 import 'package:misg/ui/app.dart';
 import 'package:misg/ui/army_tab.dart';
 import 'package:misg/ui/more_tab.dart';
+import 'package:misg/ui/side_panel.dart';
 import 'package:misg/ui/town_tab.dart';
 
 void main() {
@@ -171,6 +173,34 @@ void main() {
     await tester.tap(find.text('New trade route'));
     await settle(tester);
     expect(find.text('Set up route'), findsOneWidget);
+
+    controller.dispose();
+    await tester.pumpWidget(const SizedBox());
+    await tester.binding.setSurfaceSize(null);
+  });
+
+  testWidgets('iPad gets a rail and a side panel with towns and timers', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1180, 820));
+    final clock = GameClock(source: () => 1700000000000);
+    final controller = GameController(content: content, services: Services.inMemory(clock: clock));
+    await tester.pumpWidget(SpearAndSailApp(controller: controller, art: art));
+    await tester.runAsync(controller.start);
+    await tester.runAsync(() => controller.createWorld(name: 'Wide realm', speed: 1, sizeId: 'small', seed: 7));
+    await settle(tester);
+    controller.run((t) => BuildCommand(t, controller.town.id, 'town_hall'));
+    await settle(tester);
+
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(SidePanel), findsOneWidget);
+    expect(find.descendant(of: find.byType(SidePanel), matching: find.text('Capital')), findsOneWidget);
+    expect(find.descendant(of: find.byType(SidePanel), matching: find.byIcon(Icons.construction)), findsWidgets);
+    await tester.tap(find.text('Map'));
+    await settle(tester);
+    expect(find.byTooltip('My town'), findsOneWidget);
+
+    await tester.binding.setSurfaceSize(const Size(820, 1180));
+    await settle(tester);
+    expect(find.byType(SidePanel), findsOneWidget);
 
     controller.dispose();
     await tester.pumpWidget(const SizedBox());
