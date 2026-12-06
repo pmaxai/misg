@@ -125,7 +125,8 @@ def main() -> int:
     report.append(f"GET certificates: HTTP {certs.status_code}")
     if certs.ok:
         kinds = [c["attributes"].get("certificateType") for c in certs.json().get("data", [])]
-        report.append(f"Certificates visible: {len(kinds)} {sorted(set(kinds))}")
+        counts = {k: kinds.count(k) for k in sorted(set(kinds))}
+        report.append(f"Certificates visible: {len(kinds)} {counts}")
     else:
         report.append(certs.text[:500])
 
